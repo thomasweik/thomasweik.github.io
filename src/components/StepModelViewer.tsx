@@ -144,6 +144,9 @@ export function StepModelViewer({
           controls.maxDistance = diameter * 7
           controls.target.set(0, 0, 0)
           controls.update()
+          // On touch screens, let vertical swipes scroll the page instead of being captured by the viewer;
+          // sideways swipes still rotate and pinches still zoom.
+          if (window.matchMedia('(pointer: coarse)').matches) renderer.domElement.style.touchAction = 'pan-y'
         } else {
           renderer.domElement.style.pointerEvents = 'none'
         }
@@ -241,6 +244,7 @@ export function StepModelViewer({
   }, [modelPath, mode, rotationOffsetDegrees, rotationXDegrees, rotationYDegrees, viewAxisRotationDegrees, cameraPosition, upAxis])
 
   const manual = mode === 'manual'
+  const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   return (
     <div className={compact ? '' : 'space-y-3'}>
       <div
@@ -259,7 +263,7 @@ export function StepModelViewer({
         ) : null}
         {manual ? (
           <span className="pointer-events-none absolute bottom-3 left-3 right-3 text-center text-[10px] font-bold uppercase tracking-[0.13em] text-forest-accent sm:bottom-5">
-            Drag to rotate · Pinch or scroll to zoom
+            {touchScreen ? 'Swipe sideways to rotate · Pinch to zoom' : 'Drag to rotate · Pinch or scroll to zoom'}
           </span>
         ) : (
           <span className={`pointer-events-none absolute text-right font-bold uppercase leading-tight text-forest-accent ${compact ? 'right-1.5 top-1.5 text-[7px] tracking-[0.08em]' : 'right-3 top-3 text-[10px] tracking-[0.13em] sm:right-5 sm:top-5'}`}>

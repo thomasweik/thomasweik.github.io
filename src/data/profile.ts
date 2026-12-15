@@ -13,6 +13,9 @@ import fpvBetaflightPhoto from '../assets/optimized/FPVDroneInstallingbetaflight
 import fpvAntennaTrackerFrontPhoto from '../assets/optimized/FPVAntennaTrackerFrontIso-1600.webp'
 import fpvAntennaTrackerBackPhoto from '../assets/optimized/FPVAntennaTrackerBackIso-1600.webp'
 import fpvAntennaTrackerSidePhoto from '../assets/optimized/FPVAntennaTrackerSideView-1600.webp'
+import antennaTrackerPcbRenderPhoto from '../assets/optimized/AntennaTrackerPCBRender-1600.webp'
+import antennaTrackerPcbLayoutPhoto from '../assets/optimized/AntennaTrackerPCBLayout-1600.webp'
+import antennaTrackerSchematicPhoto from '../assets/optimized/AntennaTrackerSchematic-1600.webp'
 import aresCfdPhoto from '../assets/optimized/ARESUAVCFDModel-1600.webp'
 import aresStructurePhoto from '../assets/optimized/ARESUAVBuiltStructure-1600.webp'
 import aresExplodedViewPhoto from '../assets/optimized/ARESUAVexplodedviewofStructure-1600.webp'
@@ -133,6 +136,7 @@ export interface ProjectItem {
   modelCameraPosition?: [number, number, number]
   modelUpAxis?: 'y' | 'z'
   coverImage?: string
+  coverCompanion?: { src: string; alt: string; caption?: string }
   coverAlt?: string
   coverPosition?: string
   coverFit?: 'cover' | 'contain'
@@ -143,6 +147,7 @@ export interface ProjectItem {
   links?: Array<{ label: string; href: string; variant?: 'primary' | 'secondary' }>
   status?: string
   statusTone?: 'complete'
+  walkthrough?: Record<string, { title: string; text: string }>
   engineeringCaseStudy?: {
     sponsor: string
     teamSize: string
@@ -151,6 +156,7 @@ export interface ProjectItem {
     challenge: string
     requirements: Array<{ title: string; description: string }>
     process: Array<{ title: string; description: string }>
+    currentStep?: number
     concept: {
       summary: string
       elements: Array<{ title: string; description: string }>
@@ -213,8 +219,7 @@ export const person: Person = {
   name: 'Thomas Weik',
   badge: 'Mechanical Engineer',
   secondaryBadge: '',
-  summary:
-    'Mechanical engineering student focused on UAV systems, mechatronics, embedded hardware integration, and prototype development.',
+  summary: '',
   citizenship: 'US Citizen',
   location: 'Space Coast, Florida & Long Island, New York'
 }
@@ -500,19 +505,33 @@ export const leadership: ExperienceItem[] = [
 export const projects: ProjectItem[] = [
   {
     slug: 'inverted-payload-system',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'This is the Lockheed Martin and U.S. Navy senior design project. The model above is Concept 4, the final concept I designed after the team compared three subteam proposals. Drag it to look around, then scroll and I’ll walk you through how we got there.' },
+      'contributions': { title: 'My role', text: 'I was the CAD and BOM lead. The CAD on this page, from my subteam’s Versions 1 and 2 to the final Concept 4 and its cube holder, is my modeling, and I wrote both bills of materials.' },
+      'challenge': { title: 'Why this is hard', text: 'The payloads are 20-pound cubes going into overhead interfaces, inside a low-visibility tunnel with keep-out zones and a sloped floor. Nothing can be electrical or magnetic, so every motion has to come from a mechanism the operator drives by hand.' },
+      'requirements': { title: 'What drove the design', text: 'These requirements shaped every concept: no single-point failures, modules under 20 pounds that can be carried in and assembled in the tunnel, and 1.5 yield / 2.0 ultimate safety factors. The design basis also references MIL-STD-1472H for human factors.' },
+      'process': { title: 'Why Concept 4 won', text: 'Concept 4 came out on top for three reasons. It runs on a straight rail, a commercial part that is easy to manufacture, where another team’s concept needed a curved rail. I redesigned its cart around mostly off-the-shelf parts, which the customer prefers, with the few custom brackets designed for manufacturing. And it has almost no tipping moment, a problem every concept team struggled with.' },
+      'concept': { title: 'Why the arm didn’t carry forward', text: 'Most of the team preferred a rail-based system: simpler, with less risk of tipping or of overloading the roller bearings and aluminum tubes. The operator works directly under the cube, so we didn’t want the design’s two biggest weaknesses to be failures that could hurt that person.' },
+      'status': { title: 'Where we are now', text: 'We completed the PDR and presented it to the school and our customers. We are now purchasing components, and assembly of the test tunnel and Concept 4 starts at the beginning of the spring 2027 semester. Nothing has been built or tested yet, so nothing here is presented as validated.' },
+      'gallery': { title: 'In the gallery', text: 'The renders show Concept 4 in the tunnel from the front, from the top, and up close at the installation point, plus the cube holder I designed, with its hinged clamp arms. The Concept Design Team #3 renders and the initial concept sketch are in here too.' },
+      'earlier-model-0': { title: 'Version 2: trading springs for telescoping', text: 'Version 2 replaced the strong springs with a telescoping aluminum arm, extended by a face worm winch. It gave a similar range of motion without stored spring energy above the operator, with an X-Y stage, turntable, and scissor lift at the tip for final alignment.' },
+      'earlier-model-1': { title: 'Version 1: the snap-back problem', text: 'Version 1 relied on springs to support the arm. We couldn’t find a spring setup that kept the arm from snapping back once the cube was installed at the ceiling and the load was released. After trying several configurations, we moved to the telescoping arm in Version 2.' }
+    },
     title: 'Lockheed Martin Inverted Payload System',
     subtitle: 'Mechanical payload installation system for a confined tunnel environment',
     role: 'CAD & BOM Lead',
     organization: 'Florida Institute of Technology',
     dates: '2026–2027',
     cardDates: '2026–2027 · In Development',
-    status: 'In Development · Final Concept Selected',
+    status: 'PDR Complete · Purchasing Components',
     description:
-      'Designed Concept Design Team #3 Versions 1 and 2, then designed Concept 4, the team’s final concept selected at the Preliminary Design Review, and authored its detailed bill of materials.',
+      'Designed Concept 4, the team’s final concept selected at the Preliminary Design Review, including its payload cube holder, and authored its detailed bill of materials. Components are now being purchased for assembly in spring 2027.',
     overview:
-      'The Inverted Payload System is a Mechanical Engineering Senior Design project sponsored by Lockheed Martin and the United States Navy. Our 12-student team is developing a mechanically operated device to install and remove three cube-shaped payloads at overhead interfaces within a confined tunnel. For Concept Design Team #3, I designed both Version 1 and Version 2, creating their CAD assemblies and the working bill of materials. For the Preliminary Design Review, the team scored the subteam concepts in weighted decision matrices and chose to combine their strongest elements. I designed that final concept, Concept 4, and authored its detailed bill of materials. It uses Concept #1’s straight path and wedge supports, Concept #2’s rail-guided lifting cart, an aluminum-frame support approach, and fine adjustment from Concept #3. Concept 4 now moves into detailed design.',
+      'A senior design project sponsored by Lockheed Martin and the U.S. Navy. Our 12-student team is developing a fully mechanical device that installs and removes three 20-pound payload cubes at overhead interfaces inside a confined tunnel. I designed my subteam’s Versions 1 and 2, then designed Concept 4, the combined concept the team selected at the Preliminary Design Review, including its payload cube holder, and authored its detailed bill of materials. We have presented the PDR to the school and our customers and are now purchasing components; assembly of the test tunnel and Concept 4 begins at the start of the spring 2027 semester.',
     bullets: [
       'Designed Concept 4, the team’s final concept selected at the Preliminary Design Review, combining the strongest elements of all three subteam concepts.',
+      'Designed the payload cube holder, the cradle with hinged clamp arms that carries each cube up to its overhead interface.',
+      'Redesigned Concept 4’s lifting cart around mostly commercial off-the-shelf parts, as the customer preferred, with the remaining custom brackets designed for manufacturing.',
       'Authored the detailed bill of materials for Concept 4.',
       'Designed Concept Design Team #3 Versions 1 and 2, from the aluminum extrusion base to the telescoping arm and final positioning stage, including their CAD assemblies and working bill of materials.'
     ],
@@ -544,11 +563,6 @@ export const projects: ProjectItem[] = [
         viewAxisRotationDegrees: 90
       }
     ],
-    bomPdf: {
-      path: 'docs/lmco-navy-team-3-concept-bom.pdf',
-      title: 'Concept Design Team #3 Bill of Materials',
-      description: 'I authored the complete working bill of materials for the Concept Design Team #3 system concept. It documents the proposed components and purchasing details for this subteam design. It is separate from the detailed bill of materials I authored for Concept 4, the team’s final concept.'
-    },
     coverImage: ipsTunnelModelPhoto,
     coverAlt: 'Simplified tunnel-envelope model showing payload approach and overhead installation directions',
     coverFit: 'contain',
@@ -614,7 +628,7 @@ export const projects: ProjectItem[] = [
       {
         src: ipsConcept4PayloadCradlePhoto,
         alt: 'Fusion render of the Concept 4 payload cradle with hinged clamp arms and an indexing plunger',
-        caption: 'Concept 4 payload cradle with hinged clamp arms',
+        caption: 'Concept 4 cube holder with hinged clamp arms, which I designed',
         layout: 'landscape',
         thumbnailFit: 'contain'
       },
@@ -644,7 +658,7 @@ export const projects: ProjectItem[] = [
       sponsor: 'Lockheed Martin + United States Navy',
       teamSize: '12 engineering students',
       budget: '$10,000',
-      phase: 'Preliminary Design Review',
+      phase: 'PDR complete · Procurement',
       challenge:
         'The team must enable controlled overhead installation and removal without allowing a payload to contact the floor. The system must fit entirely inside a low-visibility tunnel with a sloped, low-friction floor, keep-out zones, limited tooling clearance, and no allowance for electrical or magnetic components or permanent tunnel modifications.',
       requirements: [
@@ -676,32 +690,33 @@ export const projects: ProjectItem[] = [
       process: [
         {
           title: 'Problem definition',
-          description: 'Define the confined overhead-installation task, payload interfaces, human constraints, keep-out regions, and fully mechanical operating boundaries.'
+          description: 'Define the overhead installation task, payload interfaces, keep-out zones, and the fully mechanical boundary.'
         },
         {
-          title: 'Requirements & risk analysis',
-          description: 'Translate customer needs into measurable requirements and plan verification by inspection, analysis, measurement, or demonstration.'
+          title: 'Requirements & risk',
+          description: 'Turn customer needs into measurable requirements, each with a planned verification method.'
         },
         {
           title: 'Mechanism research',
-          description: 'Compare lift, guide, indexing, locking, counterbalance, pneumatic, anchoring, and platform-leveling approaches against the operating constraints.'
+          description: 'Compare lift, guide, indexing, locking, and leveling approaches against the tunnel constraints.'
         },
         {
-          title: 'Concept development',
-          description: 'Combine promising mechanisms into system concepts and evaluate packaging, access, stability, assembly, and failure risks.'
+          title: 'Concept selection & PDR',
+          description: 'Score subteam concepts in weighted decision matrices, select Concept 4, and present the PDR to the school and customers.'
         },
         {
-          title: 'Design refinement',
-          description: 'Advance the selected concept through detailed CAD, structural calculations, FEA, tolerance analysis, prototyping, fabrication, and testing.'
+          title: 'Procurement',
+          description: 'Purchase Concept 4 components from the detailed bill of materials while finishing drawings and analysis.'
         },
         {
-          title: 'Final deliverables',
-          description: 'Document the design through controlled CAD, drawings, calculations, reviews, a physical prototype, test results, and a final engineering report.'
+          title: 'Build & verify',
+          description: 'Assemble the test tunnel and Concept 4 starting in spring 2027, then test against the approved verification methods.'
         }
       ],
+      currentStep: 4,
       concept: {
         summary:
-          'Concept Design Team #3 Version 2 starts with an aluminum extrusion base. A screw jack raises a telescoping arm made from aluminum tubing; torsion spring loaded rollers support its extension, while the operator controls that extension with a face worm winch. An X-Y linear rail stage, turntable bearing, and scissor lift provide final alignment for overhead installation. I designed this subteam concept and its CAD assembly and authored its working bill of materials. Its fine-adjustment approach carried into Concept 4, the final concept I designed for the full team.',
+          'My subteam’s Version 2 proposal, which I designed in CAD with its working bill of materials. A screw jack raises a telescoping aluminum arm, and a manual X-Y stage, turntable, and scissor lift give final alignment. The full team chose a simpler rail-based system instead, removing the arm’s tipping and overload risks from above the operator.',
         elements: [
           {
             title: 'Aluminum extrusion base',
@@ -728,42 +743,39 @@ export const projects: ProjectItem[] = [
       tools: [
         'Autodesk Fusion',
         'Creo Parametric',
-        'Decision matrices',
-        'Mechanical concept development',
-        'Requirements decomposition',
-        'Verification planning',
-        'Literature review',
-        'Risk assessment matrices',
-        'Mechanism selection',
-        'Design for assembly',
-        'Design for manufacturability',
-        'Technical drawing',
-        'Engineering documentation',
-        'Team collaboration'
+        'Bill of Materials',
+        'Decision Matrices',
+        'Requirements Decomposition',
+        'Verification Planning',
+        'Risk Assessment',
+        'Mechanism Selection',
+        'DFM/DFA'
       ],
       currentStatus:
-        'The project is at the Preliminary Design Review. After evaluating the subteam concepts, the team selected Concept 4, the final concept I designed by combining elements of all three, and it moves into detailed design. I have authored its detailed bill of materials. The Version 2 CAD and BOM shown here are my subteam’s earlier proposal. No IPS hardware has been purchased or fabricated, and no structural validation or performance claim is presented here.',
+        'We completed the Preliminary Design Review and presented it to the school and our customers. Components for Concept 4 are now being purchased. Nothing has been assembled or tested yet, so no structural or performance results are claimed.',
       nextSteps: [
-        'Finalize the PDR report and present the selected concept to the sponsors',
-        'Develop Concept 4 in detailed CAD assemblies and drawings',
-        'Perform hand calculations, structural analysis, FEA, and tolerance studies',
-        'Resolve anchoring, rotation, locking, stability, access, and failure-control details',
-        'Prototype critical mechanisms before full-system fabrication',
-        'Fabricate, assemble, and test the system against approved verification methods'
+        'Finish purchasing Concept 4 components from the detailed bill of materials',
+        'Begin assembling the test tunnel and Concept 4 at the start of the spring 2027 semester',
+        'Hand calculations, FEA, and tolerance studies against the 1.5 yield and 2.0 ultimate safety factors',
+        'Test the system against the approved verification methods'
       ],
-      finalDeliverables: [
-        'CAD assemblies and controlled engineering drawings using ASME Y14.5 practices',
-        'Design-review documentation and traceable verification planning',
-        'Hand calculations supporting structural analysis and FEA',
-        'A physical prototype with documented testing',
-        'A final engineering report describing the design process and results'
-      ],
+      finalDeliverables: [],
       disclaimer:
-        'Concept Design Team #3 Versions 1 and 2 are subteam proposals. Concept 4, the full team’s final concept, combines elements from all three subteam concepts, and its design details and requirements may change during detailed design.'
+        'Versions 1 and 2 are subteam proposals. Concept 4 details may change during assembly and testing.'
     }
   },
   {
     slug: 'cad-handoff',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'A tool I built for our senior design team: version control for CAD files, which can’t be merged the way code can.' },
+      'problem': { title: 'The real problem', text: 'Our team passes large assemblies between people and CAD programs. Without a system, nobody is sure which file is the approved one or where a change started.' },
+      'workflow': { title: 'Git, in mechanical terms', text: 'The idea borrows from Git but uses terms mechanical engineers already know: a primary model, branches for parallel work, and promotion once a revision is reviewed.' },
+      'features': { title: 'What it does', text: 'The tabs cover revision control, navigation, team workflow, and file handling. The version tree in the gallery shows these features together.' },
+      'architecture': { title: 'How it’s built', text: 'The front end is static on GitHub Pages; Supabase provides login, the database, and private file storage. Files can only be downloaded through short-lived signed links.' },
+      'challenges': { title: 'The key decision', text: '“Merge” means promoting a reviewed file, not combining geometry. A database constraint guarantees there is only ever one approved model per project.' },
+      'lessons': { title: 'What I took away', text: 'The biggest lesson: enforce the important rules in the database, not just in the interface.' },
+      'gallery': { title: 'In the gallery', text: 'The project screen and the version tree, with branch origins, iterations, and promotions.' }
+    },
     title: 'CAD Handoff',
     subtitle: 'A visual version-control and file-handoff system for collaborative CAD development',
     role: 'Full-Stack Developer & Systems Designer',
@@ -891,17 +903,14 @@ export const projects: ProjectItem[] = [
         }
       ],
       dataAndStorage: [
-        'Every branch records the exact package version from which it originated, keeping alternate concepts traceable.',
-        'A partial unique database index permits only one current primary package for each project.',
-        'PostgreSQL functions perform promotion and archive changes atomically so related records stay consistent.',
-        'Eligible older packages can be exported to an offline ZIP. Their files are removed from online Storage only after a successful export, while their metadata remains visible as archived or offline.',
-        'The current primary package and newest package on an active branch are protected from archiving.'
+        'Every branch records the exact package version it started from, so alternate concepts stay traceable.',
+        'A partial unique index and atomic PostgreSQL functions guarantee exactly one current primary package per project.',
+        'Older packages can be exported to an offline ZIP; their files leave online storage only after a successful export, and their history stays visible.'
       ],
       security: [
-        'Supabase anonymous authentication gives each visitor a session; the entered username is stored in that anonymous user’s metadata.',
-        'Row-level security policies govern access to projects, branches, packages, and Storage objects.',
-        'Project creators manage their projects, while branch owners manage their branches and can promote their latest version.',
-        'A username-based administrator mode supports demonstrations and maintenance. It is a prototype convenience, not production-grade identity verification.'
+        'Anonymous Supabase sessions with row-level security policies on projects, branches, packages, and stored files.',
+        'Project creators manage their projects; branch owners manage their branches and promote their latest version.',
+        'A username-based admin mode supports demos. It is a prototype convenience, not production identity verification.'
       ],
       challenges: [
         {
@@ -919,31 +928,28 @@ export const projects: ProjectItem[] = [
         {
           challenge: 'Limited storage should not erase design history.',
           solution: 'Separated file availability from historical metadata so offline packages remain visible and traceable after export.'
-        },
-        {
-          challenge: 'A dynamic authenticated app needed static hosting.',
-          solution: 'Exported the Next.js frontend for GitHub Pages and delegated authentication, data, and file services to Supabase.'
         }
       ],
       lessons: [
-        'Modeling provenance explicitly is as important as storing the files themselves.',
-        'Database constraints and atomic functions provide stronger guarantees than interface logic alone.',
-        'Mechanical workflows need familiar terminology and visible relationships more than software-development jargon.',
-        'Archive design must separate historical traceability from immediate online file availability.'
+        'Modeling provenance explicitly matters as much as storing the files.',
+        'Database constraints and atomic functions give stronger guarantees than interface logic alone.',
+        'Mechanical teams need familiar terms and visible relationships more than software jargon.'
       ],
       futureImprovements: [
         'Verified accounts or university single sign-on',
-        'Secure role-based administrator authorization',
         'Comments, review states, and formal approval checkpoints',
-        'Checksums, duplicate detection, and CAD metadata extraction',
-        'Presence, notifications, and configurable retention rules',
-        'Server-side archive jobs as file volume grows',
+        'Checksums and CAD metadata extraction',
         'Automated tests for access policies and promotion behavior'
       ]
     }
   },
   {
     slug: 'sae-aero-design',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'I was on the Structures subteam for SAE Aero Design. The 3D model above is the aircraft; drag it to look around.' },
+      'work': { title: 'Hands-on work', text: 'Most of my work was in the shop: laser-cut tail parts, carbon-fiber rods cut to spec, servo testing, and wiring harnesses, plus checking late design changes against the competition rules.' },
+      'gallery': { title: 'Competition day', text: 'The aircraft and the team on competition day.' }
+    },
     title: 'SAE Aero Design',
     role: 'Structures Subteam Member',
     organization: 'SAE Aero Design',
@@ -957,12 +963,7 @@ export const projects: ProjectItem[] = [
       'Led hands-on assembly and fabrication, including servo testing, harness routing, carbon-fiber rod cutting, and CO2 laser-cut tail components.',
       'Validated design changes against competition rules to keep late-stage modifications compliant.'
     ],
-    fullDetails: [
-      'Partnered with the Structures Subteam to refine CAD layouts that balanced structural integrity with competition constraints.',
-      'Assembled airframe components, tested servos, and built wiring harnesses to support reliable system integration.',
-      'Produced tail-structure parts using a CO2 laser cutter and cut carbon-fiber rods to spec for final assembly.',
-      'Reviewed alteration proposals and ensured updated modifications aligned with competition requirements.'
-    ],
+    fullDetails: [],
     categories: ['UAS', 'Mechanical Design', 'Manufacturing'],
     tags: ['Laser Cutting', 'Mechanical Assembly', 'Teamwork', 'CAD', 'Wiring Harnesses', 'Servo Testing'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',
@@ -991,6 +992,11 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'ares-muav-endurance-uav',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'ARES is building an endurance UAV that flies in both manual and autonomous modes. I worked on build and avionics integration.' },
+      'work': { title: 'Getting it test-ready', text: 'Before an aircraft can fly itself, every control surface has to move the right way on the right channel. I installed the servo linkages and verified wiring and channel mapping during bring-up.' },
+      'gallery': { title: 'In the gallery', text: 'The CFD model, the built structure, and the exploded view of the airframe.' }
+    },
     title: 'ARES MUAV Endurance UAV',
     role: 'Build & Integration Team Member',
     organization: 'Florida Institute of Technology',
@@ -1000,14 +1006,11 @@ export const projects: ProjectItem[] = [
     overview:
       'Focused on servo/mechanical integration and avionics bring-up to make the platform test-ready.',
     bullets: [
-      'Assembled servo systems, routed linkages, and wired servos to the flight controller and RC receiver.',
-      'Supported bring-up testing by verifying servo function, continuity, and channel mapping during initial avionics tests.'
+      'Assembled servo systems, routed and tuned control-surface linkages, and wired servos to the flight controller and RC receiver.',
+      'Supported bring-up testing by verifying servo function, continuity, and channel mapping during initial avionics tests.',
+      'Assisted integration reviews to confirm avionics and mechanical hardware were test-ready before field validation.'
     ],
-    fullDetails: [
-      'Installed and tuned control-surface servo linkages for repeatable response in manual and autonomous modes.',
-      'Verified wiring continuity and channel mapping to support stable command behavior during early system tests.',
-      'Assisted integration reviews to ensure avionics and mechanical hardware were test-ready before field validation.'
-    ],
+    fullDetails: [],
     categories: ['UAS', 'Mechatronics'],
     tags: ['Avionics Integration', 'RC Systems', 'Servos', 'Flight Controller'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',
@@ -1034,6 +1037,16 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'fpv-drone-build',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'This is the drone the antenna tracker is built for: a 5-inch, 6S quad I specified, built, configured, and flew.' },
+      'goal': { title: 'The target', text: 'The design target was about seven minutes of flight on a 1550 mAh 6S pack. That is a target I built toward, not a number I measured.' },
+      'specs': { title: 'Parts that agree', text: 'Every component here had to agree on voltage, connectors, and protocol. Choosing parts that work together was the first engineering problem, before any soldering.' },
+      'architecture': { title: 'Four systems, one battery', text: 'Power, propulsion, pilot control over ExpressLRS, and analog video all share one battery. Most of the integration work was making them coexist in a 5-inch frame.' },
+      'design': { title: 'In order', text: 'I worked through it in order: choose parts, assemble and solder, then configure and verify. Motor order and direction were confirmed before the propellers went on.' },
+      'challenges': { title: 'The riskiest moment', text: 'The highest-risk moment is the first battery connection. I ran continuity and short-circuit checks first, then brought each subsystem up one at a time.' },
+      'results': { title: 'Result', text: 'It flies, with reliable ExpressLRS control and analog video, and its arming, failsafe, and flight modes are verified in Betaflight.' },
+      'gallery': { title: 'In the gallery', text: 'The electronics stack going onto the frame, and the Betaflight setup.' }
+    },
     title: '5-Inch FPV Drone Build',
     role: 'Builder & Flight Systems Integrator',
     organization: 'Independent Personal Project',
@@ -1059,7 +1072,7 @@ export const projects: ProjectItem[] = [
     coverPosition: 'object-[center_80%]',
     technicalCaseStudy: {
       objective:
-        'The objective was to build a responsive custom FPV aircraft by selecting compatible hardware and integrating the propulsion, power, radio, video, and flight-control systems around a 5-inch 6S platform. Approximately seven minutes of useful flight time was a design target, not a claimed test result.',
+        'Build a responsive 5-inch 6S FPV quadcopter by selecting compatible hardware and integrating its propulsion, power, radio, video, and flight-control systems. About seven minutes of flight time was a design target, not a measured result.',
       specifications: [
         { label: 'Configuration', value: '5-inch quadcopter' },
         { label: 'Power system', value: '6S LiPo · 1550 mAh · 22.2 V · 34.41 Wh' },
@@ -1116,16 +1129,12 @@ export const projects: ProjectItem[] = [
       ],
       challenges: [
         {
-          challenge: 'Multiple voltage domains and compact packaging',
-          response: 'Verified component compatibility and carefully routed power and signal wiring around the stacked electronics.'
-        },
-        {
           challenge: 'Safe initial power-up',
           response: 'Used continuity and short-circuit checks before connecting the LiPo, then brought subsystems online progressively.'
         },
         {
-          challenge: 'Firmware and motor configuration',
-          response: 'Validated receiver endpoints, arming, modes, failsafe, motor order, and direction before flight testing.'
+          challenge: 'Multiple voltage domains and compact packaging',
+          response: 'Verified component compatibility and carefully routed power and signal wiring around the stacked electronics.'
         },
         {
           challenge: 'RF and analog-video reliability',
@@ -1133,31 +1142,24 @@ export const projects: ProjectItem[] = [
         },
         {
           challenge: 'Battery health and changing flight performance',
-          response: 'Monitored LiPo cell voltage, evaluated safe landing limits, and investigated changes in power output during use.'
-        },
-        {
-          challenge: 'Durability versus flight behavior',
-          response: 'Balanced mass, component protection, flight-time goals, and maneuverability during component selection and assembly.'
+          response: 'Monitored LiPo cell voltage, set safe landing limits, and investigated changes in power output during use.'
         }
       ],
       results: [
-        'Successfully integrated the propulsion, control, video, radio, and power systems into an operational FPV quadcopter.',
-        'Completed pre-power continuity checks, subsystem verification, and iterative ground and flight testing.',
+        'Integrated the propulsion, control, video, radio, and power systems into an operational FPV quadcopter.',
+        'Completed pre-power continuity checks, subsystem verification, and progressive ground and flight testing.',
         'Established reliable ExpressLRS control and analog FPV video.',
-        'Used Betaflight to configure and verify the aircraft’s control and safety behavior.',
-        'Developed hands-on experience with soldering, wiring, firmware configuration, LiPo safety, RF systems, troubleshooting, and flight testing.'
+        'Configured and verified the aircraft’s arming, failsafe, and flight-mode behavior in Betaflight.'
       ],
       tools: [
-        'FPV Systems',
         'Betaflight',
         'ExpressLRS',
-        'Analog Video',
-        'Flight Testing',
-        'Electronics Integration',
+        'Analog FPV Video',
         'Soldering',
         'Power Systems',
         'Brushless Motors',
-        'LiPo Batteries',
+        'LiPo Safety',
+        'Flight Testing',
         'Troubleshooting'
       ]
     },
@@ -1176,6 +1178,16 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'fpv-antenna-tracker',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'This ground station turns a directional antenna toward my FPV drone using only signal strength. The model above is the Fusion assembly; next to the Fusion render is the custom circuit board I designed for it.' },
+      'goal': { title: 'Why signal strength, not GPS', text: 'Many trackers read the drone’s GPS over telemetry. Mine sweeps the antenna and points where the received signal is strongest, so it works with a plain analog video link and needs nothing extra on the drone.' },
+      'specs': { title: 'Numbers to notice', text: 'The 3:1 belt reduction turns each 1.8° motor step into 0.6° at the antenna. The last row is the custom PCB, which the Design work tabs cover in detail.' },
+      'architecture': { title: 'Follow the signal', text: 'Read it top to bottom: the antenna receives video, the RX5808 reports signal strength, my carrier board routes it to the Arduino, and the Arduino tells the stepper where to point.' },
+      'design': { title: 'Start with the PCB tabs', text: 'The first two tabs are the board. I took a working breadboard circuit to a KiCad schematic and layout, then checked it line by line against the wiring list. That review caught swapped motor and control connections that would have meant a second board.' },
+      'challenges': { title: 'Load and noise', text: 'The antenna sits on its own shaft and bearings so the motor never carries its bending load. On the board, I shortened the analog signal-strength trace from 59 to 36 mm to keep it away from noisy digital lines.' },
+      'results': { title: 'Where it stands', text: 'Designed, not yet proven. The board passes all of KiCad’s checks but hasn’t been fabricated, and no tracking has been measured. Bench testing with a stationary transmitter comes first.' },
+      'gallery': { title: 'In the gallery', text: 'The last three images are the PCB: the KiCad 3D render, the two-layer layout with its ground pour, and the schematic.' }
+    },
     title: 'FPV Antenna Tracking Ground Station',
     subtitle: 'Single-axis RSSI-based pointing for an analog 5.8 GHz FPV link',
     role: 'Mechanical & Controls Designer',
@@ -1184,13 +1196,14 @@ export const projects: ProjectItem[] = [
     cardDates: '2026 - Present',
     status: 'In Development · Assembly & Programming',
     description:
-      'Building a single-axis ground station with full 360° azimuth travel that sweeps a directional 5.8 GHz antenna, measures receiver signal strength, and points toward the strongest reception.',
+      'Building a single-axis ground station with full 360° azimuth travel that sweeps a directional 5.8 GHz antenna, measures receiver signal strength, and points toward the strongest reception, controlled by a custom carrier PCB I designed in KiCad.',
     overview:
-      'This project extends my analog FPV drone system with a motorized ground antenna. The baseline design uses an Arduino Uno, an RX5808 receiver, a directional RHCP patch antenna, and a bearing-supported belt drive. All components have arrived, and I am now assembling the hardware, then programming the tracking firmware. The Fusion assembly and renders show the design; the antenna geometry in the model is a placeholder, and tracking performance has not been measured yet.',
+      'An extension of my FPV drone system: a motorized ground antenna that sweeps a directional 5.8 GHz patch, measures received signal strength, and points toward the strongest signal. I designed the belt-driven mechanism in Fusion and a custom two-layer carrier PCB in KiCad to replace the breadboard prototype. All components have arrived; I am assembling the hardware, then programming the tracking firmware. The antenna in the CAD model is a placeholder, and no tracking performance has been measured yet.',
     bullets: [
       'Developing the azimuth mechanism in Autodesk Fusion around a NEMA 17 motor, 20-tooth and 60-tooth GT2 pulleys, and a separately supported 8 mm output shaft.',
       'Defining a home-and-scan control sequence that records relative RSSI against commanded angle, refines around the best signal, and returns to that direction.',
-      'Planning full 360° azimuth travel with a home reference; motion control and cable routing remain to be finalized.'
+      'Planning full 360° azimuth travel with a home reference; motion control and cable routing remain to be finalized.',
+      'Designed a two-layer, 54 × 73 mm carrier PCB in KiCad that connects an Arduino Nano, a TB6612 stepper driver, the RX5808 receiver, a home switch, video out, and the 12 V and 5 V power rails.'
     ],
     fullDetails: [
       'The proposed 3:1 timing-belt reduction isolates antenna weight and overturning moment from the motor shaft through two spaced output bearings.',
@@ -1198,7 +1211,7 @@ export const projects: ProjectItem[] = [
       'Validation will begin with a stationary transmitter and bench power, then compare pointing repeatability, backlash, scan time, reacquisition, and reception versus angle. No physical test results are claimed yet.'
     ],
     categories: ['RF Design', 'Mechatronics', 'UAS', 'Mechanical Design'],
-    tags: ['Autodesk Fusion', 'Antenna Tracking', 'RSSI', '5.8 GHz FPV', 'Arduino', 'GT2 Belt Drive', 'Mechanical Design', 'Controls'],
+    tags: ['Autodesk Fusion', 'KiCad', 'PCB Design', 'Antenna Tracking', 'RSSI', '5.8 GHz FPV', 'Arduino', 'GT2 Belt Drive', 'Mechanical Design', 'Controls'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',
     modelPath: 'models/fpv-antenna-tracker.glb?v=20261029-appearances',
     modelCameraPosition: [1.6, -1.2, 0.85],
@@ -1206,86 +1219,120 @@ export const projects: ProjectItem[] = [
     coverAlt: 'Fusion render of the FPV antenna tracker concept from the front isometric view',
     coverFit: 'contain',
     coverScale: 1.4,
+    coverCompanion: {
+      src: antennaTrackerPcbRenderPhoto,
+      alt: 'KiCad 3D render of the custom antenna tracker carrier PCB',
+      caption: 'Custom carrier PCB · KiCad render'
+    },
     technicalCaseStudy: {
       objective:
-        'Develop a one-axis ground station with full 360° azimuth travel that points a directional antenna toward the strongest received analog FPV signal without relying on GPS or drone position telemetry.',
+        'Develop a one-axis ground station with full 360° azimuth travel that points a directional antenna toward the strongest received analog FPV signal, without GPS or drone telemetry.',
       currentStatus:
-        'All components have arrived, and the Version 1 hardware is being assembled. Programming the homing, scan, and pointing firmware comes next, followed by bench testing. No tracking or pointing results have been measured yet.',
+        'All components have arrived and Version 1 is being assembled. The carrier PCB is fully routed and passes KiCad’s electrical and design rules checks; fabrication, assembly, and bench testing come next, followed by the tracking firmware. No tracking results have been measured yet.',
       specifications: [
         { label: 'Tracking method', value: 'RSSI-based azimuth sweep and refinement; no GPS' },
-        { label: 'Video link', value: 'Analog 5.8 GHz FPV with RHCP directional patch' },
-        { label: 'Planned motion', value: 'Full 360° azimuth travel; homing and cable routing under review' },
-        { label: 'Drive concept', value: 'NEMA 17 stepper with 20T:60T GT2 belt reduction' },
-        { label: 'Output support', value: 'Separate 8 mm shaft with two spaced 608ZZ bearings' },
-        { label: 'Controller', value: 'Arduino Uno with relative RSSI logging' },
-        { label: 'Receiver', value: 'RX5808-family module; exact interface under review' },
-        { label: 'CAD', value: 'Autodesk Fusion concept assembly and STEP export' }
+        { label: 'Video link', value: 'Analog 5.8 GHz FPV with an RHCP directional patch' },
+        { label: 'Drive', value: 'NEMA 17 stepper, 20T to 60T GT2 belt (3:1), 0.6° per full step' },
+        { label: 'Output support', value: 'Separate 8 mm shaft on two spaced 608ZZ bearings' },
+        { label: 'Controller', value: 'Arduino Nano on the carrier PCB' },
+        { label: 'Motor driver', value: 'Adafruit TB6612 breakout, 12 V, 0.35 A per coil' },
+        { label: 'Receiver', value: 'RX5808; RSSI on an analog input, three level-shifted channel lines' },
+        { label: 'Carrier PCB', value: 'KiCad, 2-layer, 54 × 73 mm, through-hole, 24 nets, 0 DRC/ERC errors' }
       ],
       architecture: [
         {
           title: 'Directional antenna',
-          description: 'A rotating RHCP patch receives the drone’s analog 5.8 GHz video signal.'
+          description: 'A rotating RHCP patch receives the drone’s 5.8 GHz video.'
         },
         {
           title: 'Receiver + RSSI',
-          description: 'An RX5808-family receiver provides relative signal strength to the controller and composite video to the goggles.'
+          description: 'The RX5808 outputs signal strength to the controller and video to the goggles.'
+        },
+        {
+          title: 'Carrier PCB',
+          description: 'Ties the Nano, driver, receiver, home switch, and power rails together.'
         },
         {
           title: 'Arduino control',
-          description: 'The planned algorithm homes, sweeps, refines near the strongest reading, and commands the best pointing angle.'
+          description: 'Homes, sweeps, refines near the strongest reading, and commands the best angle.'
         },
         {
           title: 'Belt-driven azimuth',
-          description: 'A stepper turns the bearing-supported output through a proposed 3:1 GT2 belt reduction.'
+          description: 'A stepper turns the bearing-supported output through a 3:1 GT2 reduction.'
         }
       ],
       designSections: [
         {
-          title: 'Mechanical layout',
+          title: 'Carrier PCB',
           items: [
-            'Modeling the stationary base, motor mount, output shaft, rotating antenna bracket, and bearing-supported load path in Fusion.',
-            'Using a 20T motor pulley and 60T output pulley as the 3:1 belt-drive concept; final belt length, center distance, and tension adjustment are still open.',
-            'Designing cable routing to support full 360° azimuth travel; the rotating-joint approach remains under review.'
+            'Moved the working breadboard circuit into a KiCad schematic, then laid out a two-layer board.',
+            'The Arduino Nano and Adafruit TB6612 breakout plug into sockets, so the board is hand-solderable and modules can be swapped.',
+            'Resistor dividers (2.2 kΩ series, 4.4 kΩ to ground) drop the three RX5808 channel lines from 5 V to 3.33 V.',
+            '12 V feeds the motor driver and an external XL4015 buck; its 5 V output powers the logic and receiver, with 100 µF and 100 nF decoupling on each rail.',
+            'Net classes set 0.8 mm power and motor traces and 0.2 to 0.3 mm signals, over a bottom-layer ground pour.'
           ]
         },
         {
-          title: 'Signal and control plan',
+          title: 'Design review fixes',
           items: [
-            'Keeping the receiver close to the antenna to reduce RF cable length while routing lower-frequency signals across the moving joint.',
-            'Planning a home, coarse sweep, RSSI logging, local refinement, and return-to-best-angle sequence.',
-            'Separating analog video delivery to the goggles from the Arduino’s signal-strength and motion-control tasks.'
+            'Traced the netlist against the breadboard wiring list and caught the Nano’s control lines wired to the driver’s motor outputs.',
+            'Corrected decoupling capacitors drawn in series so each sits in parallel across its rail.',
+            'Moved early 0.2 mm power traces off the ground-pour layer and widened them to 0.8 mm.',
+            'Shortened the analog RSSI trace from 59 mm to 36 mm and moved video to the opposite layer.',
+            'Rotated the stepper terminal and the Nano so wires and the USB port face clear board edges.'
+          ]
+        },
+        {
+          title: 'Mechanism',
+          items: [
+            'Fusion assembly of the base, motor mount, output shaft, and rotating antenna bracket.',
+            'A 20T to 60T GT2 belt reduction gives 0.6° per full motor step; belt length and tensioning are still open.',
+            'Cable routing for full 360° travel is still under review.'
           ]
         },
         {
           title: 'Verification plan',
           items: [
-            'Starting with a stationary transmitter and bench power before attempting moving-target tracking.',
-            'Measuring homing repeatability, backlash, scan duration, reacquisition time, and reception versus antenna angle.',
-            'Comparing commanded step angle with measured physical angle because the baseline design has no encoder.'
+            'Start with a stationary transmitter and bench power before moving-target tracking.',
+            'Measure homing repeatability, backlash, scan time, reacquisition time, and reception versus angle.',
+            'Compare commanded and measured angle, since the baseline design has no encoder.'
+          ]
+        },
+        {
+          title: 'PCB revision 2.0',
+          items: [
+            'Mount the buck converter on the board, removing two connectors and four wires.',
+            'Add a fuse and reverse-polarity protection on the 12 V input.',
+            'Add silkscreen labels for connector polarity and pin functions.',
+            'Populate a second receiver for two-antenna differential tracking.'
           ]
         }
       ],
       challenges: [
         {
           challenge: 'Antenna load on the motor',
-          response: 'The proposed separate shaft and two spaced bearings carry the rotating assembly instead of placing its full moment on the stepper shaft.'
+          response: 'A separate shaft on two spaced bearings carries the rotating assembly, so the stepper shaft does not take its full moment.'
         },
         {
-          challenge: 'RF signal versus mechanical motion',
-          response: 'The receiver is planned on the rotating side to shorten RF coax; routing the other connections through full 360° azimuth travel remains to be finalized.'
+          challenge: 'RF signal versus full rotation',
+          response: 'The receiver rides on the rotating side to keep the RF coax short; routing the other connections through 360° is still being finalized.'
+        },
+        {
+          challenge: 'Analog RSSI next to video and digital lines',
+          response: 'On the PCB, video moved to the opposite layer and the RSSI trace was shortened from 59 mm to 36 mm, away from the Nano’s digital pins.'
         },
         {
           challenge: 'Uncertain signal bearing',
-          response: 'Bench tests will check whether the strongest RSSI reading corresponds to useful pointing, including possible reflections and close-range saturation.'
+          response: 'Bench tests will check whether the strongest RSSI reading corresponds to useful pointing, including reflections and close-range saturation.'
         }
       ],
       results: [
-        'Established the baseline single-axis RSSI tracking architecture and developed a Fusion concept assembly.',
-        'Selected a 3:1 GT2 belt-drive concept with a separately supported output shaft for further mechanical design.',
-        'Received all components and began assembling the Version 1 hardware.',
-        'Defined a staged validation plan; firmware and measured pointing results are still pending.'
+        'Fusion concept assembly with a 3:1 GT2 belt drive and a separately supported output shaft.',
+        'Custom carrier PCB fully routed with zero ERC and DRC violations; not yet fabricated or tested.',
+        'All components received; Version 1 assembly is underway.',
+        'Staged bench-test plan defined; no tracking results have been measured yet.'
       ],
-      tools: ['Autodesk Fusion', 'Mechanical Design', 'GT2 Belt Drive', 'Arduino Uno', 'Analog FPV', 'RSSI', 'RF Integration', 'Controls Planning']
+      tools: ['KiCad', 'Schematic Capture', 'PCB Layout', 'Design Rules (DRC/ERC)', 'Power Distribution', 'Level Shifting', 'Autodesk Fusion', 'Mechanical Design', 'Arduino Nano', 'RF Integration']
     },
     media: [
       {
@@ -1308,11 +1355,36 @@ export const projects: ProjectItem[] = [
         caption: 'Side view of the belt-drive and antenna mount concept',
         layout: 'landscape',
         thumbnailScale: 1.6
+      },
+      {
+        src: antennaTrackerPcbRenderPhoto,
+        alt: 'KiCad 3D render of the antenna tracker carrier PCB with screw terminals, header sockets, resistors, and capacitors',
+        caption: 'KiCad 3D render of the carrier PCB; designed, not yet fabricated',
+        layout: 'landscape',
+        thumbnailFit: 'contain'
+      },
+      {
+        src: antennaTrackerPcbLayoutPhoto,
+        alt: 'Two-layer board layout of the antenna tracker carrier PCB showing top and bottom copper, ground pour, and silkscreen',
+        caption: 'Two-layer board layout, 54 × 73 mm, with bottom ground pour',
+        layout: 'portrait'
+      },
+      {
+        src: antennaTrackerSchematicPhoto,
+        alt: 'KiCad schematic of the antenna tracker carrier board with the Arduino Nano, TB6612 driver sockets, RX5808 connector, and resistor dividers',
+        caption: 'Carrier board schematic: Nano, TB6612 sockets, RX5808 connector, and level-shifting dividers',
+        layout: 'landscape',
+        thumbnailFit: 'contain'
       }
     ]
   },
   {
     slug: 'cubesat-development',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'I lead embedded systems for our CubeSat team. This page covers building and bringing up the flight computer.' },
+      'work': { title: 'From bare board to boot', text: 'I hand-assembled the board, reflowing fine-pitch parts and inspecting them under a microscope, then configured the bootloaders and validated the first AM335x startup.' },
+      'gallery': { title: 'In the gallery', text: 'Parts going onto solder paste, the reflowed board, the printed frame, and the team at the showcase.' }
+    },
     title: 'CubeSat Development',
     role: 'Embedded Systems Lead',
     organization: 'Florida Institute of Technology',
@@ -1322,14 +1394,11 @@ export const projects: ProjectItem[] = [
     overview:
       'I built and validated the CubeSat flight computer, handling PCB assembly, processor bring-up, and early embedded setup for mission readiness.',
     bullets: [
-      'Hand-assembled and reflow-soldered the flight computer PCB with microscope inspection and fine-pitch alignment.',
-      'Integrated the Octavo OSD3358-SM-RED SiP, configured bootloaders, and validated initial AM335x bring-up using open-source tools.'
+      'Hand-assembled and reflow-soldered the flight-computer PCB, managing paste and flux and checking fine-pitch alignment under a microscope.',
+      'Integrated the Octavo OSD3358-SM-RED system-in-package and configured the bootloaders and boot pathways.',
+      'Validated initial AM335x bring-up with open-source tools and structured debugging checkpoints.'
     ],
-    fullDetails: [
-      'Performed detailed PCB assembly with thermal paste control, flux management, and microscope verification for solder joint reliability.',
-      'Integrated the OSD3358-SM-RED SiP and configured boot pathways for stable early-stage startup.',
-      'Validated AM335x bring-up using open-source software workflows and structured debugging checkpoints.'
-    ],
+    fullDetails: [],
     categories: ['Software', 'Mechatronics', 'Defense'],
     tags: ['Embedded Linux', 'PCB Assembly', 'Reflow Soldering', 'AM335x', 'GitHub'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',
@@ -1360,6 +1429,11 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'loc-iris-model-rocket',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'My NAR Level 1 high-power certification rocket, built over 2026 and flown on November 14.' },
+      'work': { title: 'Recovery is the detail', text: 'A chute release kept the parachute packed until 600 ft so the rocket wouldn’t drift far. The parachute opened as planned and the rocket was recovered, completing the certification.' },
+      'gallery': { title: 'In the gallery', text: 'Start with the launch video, then the recovery and the build: fin fiberglassing, dry fit, and the motor mount.' }
+    },
     title: 'Loc Iris Model Rocket',
     role: 'Builder',
     organization: 'Personal Project',
@@ -1373,7 +1447,6 @@ export const projects: ProjectItem[] = [
       'After building the rocket with fiberglass-reinforced fins, I launched it on November 14, 2026, at the Palm Bay compound launch site on an H135 motor. A Jolly Logic Chute Release kept the parachute closed until the rocket descended to 600 ft to reduce drift. The parachute opened as planned, the recovery was smooth, and the rocket was recovered, completing my NAR Level 1 high-power rocketry certification.',
     bullets: [],
     fullDetails: [
-      'Built the rocket as a certification-focused project for NAR Level 1 high-power rocketry.',
       'Applied fiberglass reinforcement to the fins to improve strength and flight durability.',
       'Flew the rocket on an H135 motor at the Palm Bay compound launch site on November 14, 2026.',
       'Integrated a Jolly Logic Chute Release so the parachute stayed bundled after ejection and opened at 600 ft, limiting drift during descent.',
@@ -1428,6 +1501,11 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'robotic-arm-vision-pick',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'A two-person project: a 3D-printed arm that uses a wrist camera to find AprilTags and pick up objects. Drag the model above to see the joints.' },
+      'work': { title: 'Vision to motion', text: 'I co-designed the arm in Onshape, printed every part, and connected the Raspberry Pi vision code to a Duet3D motion controller. The full pick-and-place sequence is still in progress.' },
+      'gallery': { title: 'In the gallery', text: 'The CAD model, the build in progress, and the control electronics.' }
+    },
     title: 'Robotic Arm Vision Pick-and-Place',
     role: 'Co-Designer & Systems Integrator',
     organization: 'Personal Project',
@@ -1444,9 +1522,7 @@ export const projects: ProjectItem[] = [
       'Wired the robot and developed software to coordinate the Raspberry Pi vision pipeline with a Duet3D motion controller.'
     ],
     fullDetails: [
-      'Co-designed the full arm in Onshape, validating joint ranges and motion sequencing through assembly animations.',
-      'Built and assembled 3D-printed components, mounting a wrist camera for close-range target detection.',
-      'Implemented AprilTag-based detection on a Raspberry Pi and linked it with Duet3D motion control to drive pick-and-place moves.'
+      'Validated joint ranges and motion sequencing through Onshape assembly animations before printing.'
     ],
     categories: ['Mechatronics', 'Computer Vision', 'Mechanical Design', 'Software'],
     tags: ['Onshape', '3D Printing', 'Raspberry Pi', 'AprilTag', 'Duet3D', 'Motion Control'],
@@ -1478,6 +1554,16 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: '3-axis-camera-tracking-gimbal',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'A three-axis camera gimbal that stabilizes with an IMU and tracks a target with computer vision. Pan and tilt are built and tested; roll is next.' },
+      'goal': { title: 'The constraint', text: 'Everything was shaped by cheap micro servos with very little torque. The mechanism had to carry the loads so the servos didn’t have to.' },
+      'specs': { title: 'Two computers', text: 'Control is split: an Orange Pi runs the vision, and an Arduino runs the servos and IMU, linked over USB serial.' },
+      'architecture': { title: 'Follow the data', text: 'The camera image becomes a pointing error on the Orange Pi, travels over serial to the Arduino, is combined with the IMU’s orientation, and becomes a servo command.' },
+      'design': { title: 'Five prototypes in two weeks', text: 'Each build showed where the frame flexed or bound, and that went straight into the next CAD revision.' },
+      'challenges': { title: 'A power problem, not a code problem', text: 'The servo jitter came from voltage drop and noise in the breadboard wiring. Powering the servos directly from the buck converter reduced it.' },
+      'results': { title: 'Where it stands', text: 'Two-axis stabilization works in a hardware proof test. Full tracking integration, final tuning, and the roll axis are still in progress.' },
+      'gallery': { title: 'In the gallery', text: 'Renders of the current design from the front and back.' }
+    },
     title: '3-Axis Tracking and Stabilization Gimbal',
     role: 'Mechanical & Controls Designer',
     organization: 'Independent Personal Project',
@@ -1513,7 +1599,7 @@ export const projects: ProjectItem[] = [
     coverFit: 'contain',
     technicalCaseStudy: {
       objective:
-        'The objective is to develop a compact three-axis camera platform that can stabilize a camera and track a visible target while demonstrating mechanical design, controls, embedded-system integration, computer vision, and iterative prototyping within the torque and precision limits of inexpensive hobby servos.',
+        'Build a compact three-axis camera platform that stabilizes a camera and tracks a visible target, working within the torque and precision limits of low-cost hobby servos.',
       currentStatus:
         'Pan and tilt have been physically built and tested in a stabilization proof test. The vision and serial-control architecture is established. Current work focuses on programming and tuning the stabilization and tracking controls; final smoothing, full tracking integration, and the roll axis remain in progress.',
       specifications: [
@@ -1548,46 +1634,37 @@ export const projects: ProjectItem[] = [
         {
           title: 'Mechanical design & prototyping',
           items: [
-            'Modeled the gimbal, servo mounts, camera supports, rotating frames, shafts, and bearing interfaces in Onshape.',
-            'Designed, printed, assembled, and troubleshot five iterations in two weeks, translating fit, stiffness, and motion issues into rapid CAD revisions.',
-            'Manufactured iterative FDM prototypes and redesigned interfaces that were difficult to assemble or required excessive plastic welding.',
-            'Used bearing-supported joints so servo shafts do not directly carry the full structural load.',
-            'Removed unnecessary printed material and moved servo interfaces closer to applied loads to reduce mass and moment arms.',
-            'Iterated load paths and interfaces to improve stiffness and reduce wobble, slipping, deflection, and servo loading.'
+            'Modeled the gimbal, servo mounts, rotating frames, and bearing interfaces in Onshape.',
+            'Designed, printed, and troubleshot five iterations in two weeks, feeding fit, stiffness, and motion findings back into CAD.',
+            'Bearing-supported joints carry the structural load so the servo shafts do not.',
+            'Shortened moment arms and removed printed mass to cut servo torque demand and wobble.'
           ]
         },
         {
-          title: 'Electrical & computing integration',
+          title: 'Electrical & computing',
           items: [
-            'Integrated an Arduino Uno, Orange Pi 4 Pro, BNO055 IMU, MS18-class servos, Logitech C270 webcam, and XL4015 power regulator.',
-            'Separated high-current servo power from the breadboard after testing showed lower jitter when the buck converter powered the servos directly.',
-            'Established USB serial communication between the Linux vision computer and the Arduino controller.',
-            'Earlier development evaluated a Raspberry Pi Zero W and Arducam IMX708 before moving to the Orange Pi 4 Pro and Logitech C270 architecture.'
+            'Integrated an Arduino Uno, Orange Pi 4 Pro, BNO055 IMU, three micro servos, a USB webcam, and an XL4015 regulator.',
+            'Moved servo power off the breadboard to the buck converter after testing showed lower jitter.',
+            'Linked the Linux vision computer and the Arduino over USB serial.'
           ]
         },
         {
           title: 'Software & controls',
           items: [
-            'Used Python and OpenCV to detect a green target and compute proportional pan-and-tilt corrections from its offset to frame center.',
-            'Developed Arduino firmware to read BNO055 orientation data and command the servos.',
-            'Mapped physical pan, tilt, and roll motion to IMU yaw, pitch, and roll axes and corrected reversed-axis behavior during development.',
-            'Implemented conservative software travel limits to keep the mechanism away from physical stops.',
-            'Balanced tracking responsiveness against oscillation and overshoot during controller tuning.'
+            'Python and OpenCV detect a green target and compute proportional pan and tilt corrections from its offset to frame center.',
+            'Arduino firmware reads BNO055 orientation, maps it to the pan, tilt, and roll axes, and corrects reversed axes.',
+            'Conservative software travel limits keep the mechanism off its physical stops.'
           ]
         }
       ],
       challenges: [
         {
           challenge: 'Servo jitter and unstable power delivery',
-          response: 'Traced jitter to voltage drop, distribution losses, and electrical noise; direct regulated power from the buck converter performed better than breadboard routing.'
+          response: 'Traced jitter to voltage drop, distribution losses, and noise; powering the servos directly from the buck converter performed better than breadboard routing.'
         },
         {
           challenge: 'Excessive actuator loading',
-          response: 'Reduced moment arms, removed unnecessary mass, improved load paths, and transferred structural loads through bearings and shafts.'
-        },
-        {
-          challenge: 'Printed-part wobble and difficult assembly',
-          response: 'Revised compliant and slip-prone interfaces after early builds depended too heavily on plastic welding.'
+          response: 'Reduced moment arms, removed unnecessary mass, and moved structural loads onto bearings and shafts.'
         },
         {
           challenge: 'IMU axis and direction errors',
@@ -1596,35 +1673,15 @@ export const projects: ProjectItem[] = [
         {
           challenge: 'Controller communication',
           response: 'Troubleshot Arduino pins, USB serial behavior, and Linux serial-driver conflicts to establish the split-compute architecture.'
-        },
-        {
-          challenge: 'Tracking response versus oscillation',
-          response: 'Used conservative limits and iterative proportional-control tuning while integrating mechanical, electrical, and vision subsystems.'
         }
       ],
       results: [
         'Demonstrated BNO055-based pan-and-tilt stabilization in a hardware proof test.',
-        'Demonstrated independent pan-and-tilt servo motion with conservative software limits.',
-        'Established the computer-vision and serial-control architecture.',
-        'Developed green-target detection and image-space pointing logic.',
-        'Improved stiffness and reduced servo loading through multiple printed design revisions.',
-        'Final smoothing, tuning, full tracking integration, and roll-axis implementation remain ongoing.'
+        'Demonstrated independent pan and tilt servo motion within conservative software limits.',
+        'Established the computer-vision and serial-control architecture with green-target detection.',
+        'Improved stiffness and reduced servo loading across five printed design revisions.'
       ],
-      tools: [
-        'Onshape',
-        'Mechanical Design',
-        'FDM Printing',
-        'Arduino',
-        'Orange Pi',
-        'BNO055',
-        'Python',
-        'OpenCV',
-        'Computer Vision',
-        'Controls',
-        'Serial Communication',
-        'Mechatronics',
-        'Prototyping'
-      ]
+      tools: ['Onshape', 'FDM Printing', 'Rapid Prototyping', 'Arduino', 'Orange Pi', 'BNO055 IMU', 'Python', 'OpenCV', 'Serial Communication', 'Controls']
     },
     media: [
       {
@@ -1652,6 +1709,11 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'portfolio-website',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'You’re looking at it. I built this site to show CAD work as interactive 3D models instead of screenshots.' },
+      'work': { title: 'Under the hood', text: 'The 3D viewers come from a script that converts STEP exports into web models. Images are resized automatically, and every push deploys through GitHub Actions.' },
+      'gallery': { title: 'In the gallery', text: 'Desktop and mobile screenshots, and the development setup.' }
+    },
     title: 'Portfolio Website',
     role: 'Designer & Developer',
     organization: 'Personal Project',
@@ -1667,9 +1729,9 @@ export const projects: ProjectItem[] = [
       'Used Codex to iterate quickly and deployed the site through GitHub.'
     ],
     fullDetails: [
-      'Structured all profile content in centralized data models to simplify updates across sections.',
-      'Implemented responsive layouts, filtering, and interaction patterns for desktop and mobile.',
-      'Deployed the production build with GitHub-based hosting for a shareable, version-controlled portfolio.'
+      'Converts STEP exports from CAD into compressed GLB models with a Node script so full assemblies load in the browser.',
+      'An image script generates responsive WebP sizes for every photo to keep pages fast on mobile.',
+      'Deploys automatically to GitHub Pages through GitHub Actions on every push.'
     ],
     categories: ['Software'],
     tags: ['React', 'Vite', 'Tailwind CSS', '3D CAD Viewer', 'Responsive Design', 'Visual Studio Code', 'Codex', 'GitHub'],
@@ -1705,6 +1767,11 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'menzi-muck-m220x-reverse-engineering',
+    walkthrough: {
+      'intro': { title: 'Start here', text: 'A course project: reverse-engineering the Menzi Muck M220x walking excavator in Creo.' },
+      'work': { title: 'No source CAD', text: 'There was only documentation. I derived dimensions from it, kept one consistent set of scale assumptions, and constrained the joints so the model moves like the real machine.' },
+      'gallery': { title: 'In the gallery', text: 'Assembly drawings of the full machine and the claw subsystem.' }
+    },
     title: 'Menzi Muck M220x Reverse Engineering',
     role: 'CAD Modeling & Documentation',
     organization: 'Academic Project',
@@ -1714,15 +1781,11 @@ export const projects: ProjectItem[] = [
     overview:
       'Used Creo Parametric to derive geometry, motion behavior, and subsystem relationships for a complete scaled CAD model.',
     bullets: [
-      'Generated subsystem models and assembly drawings directly from technical documentation.',
-      'Documented mechanical interfaces and motion constraints to preserve realistic articulation and fit-up behavior.',
-      'Built a scaled CAD model based on available technical documentation.'
+      'Translated published specifications into subsystem models with consistent dimensional assumptions.',
+      'Mapped mechanical interfaces and kinematic constraints so the model articulates like the real machine.',
+      'Created assembly drawings to communicate component relationships and support design review.'
     ],
-    fullDetails: [
-      'Translated specifications into structured subsystem models with consistent dimensional assumptions.',
-      'Created assembly-level drawings to communicate component relationships and support design review.',
-      'Mapped key interfaces and kinematic constraints so model movement aligned with documented behavior.'
-    ],
+    fullDetails: [],
     categories: ['Mechanical Design', 'Manufacturing'],
     tags: ['Reverse Engineering', 'Creo Parametric', 'Assembly Drawings', 'Mechanical Interfaces', 'Motion Constraints'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',

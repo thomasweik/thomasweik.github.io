@@ -362,13 +362,15 @@ export function HomePage() {
                 </div>
               </div>
               <div className="mt-10 max-w-4xl md:mt-14">
-                <p
-                  className="reveal reveal--delay2 text-lg leading-relaxed text-body sm:text-xl md:text-[2.15rem]/[1.4]"
-                  data-animate
-                >
-                  {person.summary}
-                </p>
-                <div className="mt-8 flex flex-wrap items-center gap-3 md:mt-10 md:gap-4">
+                {person.summary ? (
+                  <p
+                    className="reveal reveal--delay2 text-lg leading-relaxed text-body sm:text-xl md:text-[2.15rem]/[1.4]"
+                    data-animate
+                  >
+                    {person.summary}
+                  </p>
+                ) : null}
+                <div className={`${person.summary ? 'mt-8 md:mt-10' : ''} flex flex-wrap items-center gap-3 md:gap-4`}>
                   <a
                     href="#contact"
                     onClick={(event) => {

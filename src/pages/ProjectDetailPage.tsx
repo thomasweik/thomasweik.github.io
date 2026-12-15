@@ -1,8 +1,6 @@
 import { ResponsiveImage } from '../components/ResponsiveImage'
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Card } from '../components/Card'
-import { Chip } from '../components/Chip'
 import { PdfDocumentViewer } from '../components/PdfDocumentViewer'
 import { StepModelPlaceholder } from '../components/StepModelPlaceholder'
 import { StepModelViewer } from '../components/StepModelViewer'
@@ -11,19 +9,113 @@ import { projects, type ProjectItem } from '../data/profile'
 type ProjectStory = NonNullable<ProjectItem['story']>
 type EngineeringCaseStudy = NonNullable<ProjectItem['engineeringCaseStudy']>
 type TechnicalCaseStudy = NonNullable<ProjectItem['technicalCaseStudy']>
+type WalkthroughNotes = NonNullable<ProjectItem['walkthrough']>
 
-const workflowToneClasses: Record<ProjectStory['workflow'][number]['tone'], string> = {
-  primary: 'border-forest-line bg-forest-raised text-ink',
-  active: 'border-forest-line bg-forest-raised text-ink',
-  merged: 'border-forest-line bg-forest-raised text-ink'
+const WalkthroughContext = createContext<WalkthroughNotes>({})
+
+/** Returns the id of the last tracked element whose top has passed 40% of the viewport. */
+function useActiveMarker(selector: string) {
+  const [active, setActive] = useState<{ id: string; label: string } | null>(null)
+
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector))
+      if (nodes.length === 0) return
+      const key = (node: HTMLElement) => node.dataset.noteId ?? node.id
+      const label = (node: HTMLElement) => node.dataset.noteLabel ?? node.dataset.navLabel ?? ''
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      let current = nodes[0]
+      if (atBottom) {
+        current = nodes[nodes.length - 1]
+      } else {
+        const line = window.innerHeight * 0.4
+        for (const node of nodes) {
+          if (node.getBoundingClientRect().top <= line) current = node
+        }
+      }
+      setActive((previous) => (previous?.id === key(current) ? previous : { id: key(current), label: label(current) }))
+    }
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [selector])
+
+  return active
 }
 
-function DetailList({ items }: { items: string[] }) {
+/** On phones the side panel does not follow the reader, so each note is shown inside its section. */
+function InlineNote({ id }: { id: string }) {
+  const note = useContext(WalkthroughContext)[id]
+  if (!note) return null
   return (
-    <ul className="space-y-2.5 text-sm leading-relaxed text-body md:text-base">
+    <div className="flex gap-3 border-l-2 border-ochre-500 bg-ochre-50 px-4 py-3 lg:hidden">
+      <div>
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ochre-700">{note.title}</p>
+        <p className="mt-1 text-base leading-relaxed text-ink">{note.text}</p>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- shared building blocks ---------- */
+
+const panel = 'border border-forest-line/50 bg-forest-surface'
+
+function Section({
+  id,
+  nav,
+  eyebrow,
+  title,
+  intro,
+  children
+}: {
+  id: string
+  nav?: string
+  eyebrow: string
+  title: string
+  intro?: string
+  children: ReactNode
+}) {
+  return (
+    <section id={id} data-nav-label={nav ?? eyebrow} data-note-id={id} className="scroll-mt-24 space-y-5 border-t border-line/60 pt-7 md:pt-9">
+      <header className="space-y-2">
+        <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">
+          <span aria-hidden="true" className="h-px w-8 bg-ochre-500" />
+          {eyebrow}
+        </p>
+        <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">{title}</h2>
+        {intro ? <p className="max-w-3xl text-base leading-relaxed text-body md:text-lg">{intro}</p> : null}
+      </header>
+      <InlineNote id={id} />
+      {children}
+    </section>
+  )
+}
+
+function CheckIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="M3 8.5l3.2 3L13 4.5" strokeLinecap="square" />
+    </svg>
+  )
+}
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-3 text-base leading-relaxed text-body md:text-lg">
       {items.map((item) => (
         <li key={item} className="flex gap-3">
-          <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+          <span aria-hidden="true" className="mt-[0.6em] h-1.5 w-1.5 shrink-0 bg-ochre-500" />
           <span>{item}</span>
         </li>
       ))}
@@ -31,431 +123,449 @@ function DetailList({ items }: { items: string[] }) {
   )
 }
 
+function CheckList({ items }: { items: string[] }) {
+  return (
+    <ul className="grid gap-3 md:grid-cols-2">
+      {items.map((item) => (
+        <li key={item} className={`flex gap-3 p-4 ${panel}`}>
+          <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center bg-forest-accent text-forest-base">
+            <CheckIcon className="h-3.5 w-3.5" />
+          </span>
+          <span className="text-base leading-relaxed text-ink">{item}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ChipList({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <li key={item} className="border border-forest-line/60 bg-forest-base/60 px-2.5 py-1 text-sm font-semibold text-ink">
+          {item}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Numbered signal-chain style flow used for architectures and concept elements. */
+function FlowChain({ nodes, label }: { nodes: Array<{ title: string; description: string }>; label: string }) {
+  return (
+    <ol className="relative" aria-label={label}>
+      <span aria-hidden="true" className="absolute bottom-6 left-[1.05rem] top-6 w-px bg-forest-line/70" />
+      {nodes.map((node, index) => (
+        <li key={node.title} className="relative grid grid-cols-[2.2rem_1fr] gap-4 pb-3 last:pb-0">
+          <span className="relative z-10 mt-3 grid h-[2.1rem] w-[2.1rem] place-items-center border border-forest-accent bg-forest-accent text-sm font-extrabold text-forest-base">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <div className={`px-4 py-3 md:px-5 ${panel}`}>
+            <h3 className="text-base font-bold text-ink md:text-lg">{node.title}</h3>
+            <p className="mt-1 text-base leading-relaxed text-body">{node.description}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function ProblemResponseGrid({ items }: { items: Array<{ problem: string; response: string }> }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {items.map((item) => (
+        <div key={item.problem} className={`flex flex-col ${panel}`}>
+          <div className="border-b border-forest-line/40 px-5 py-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-ochre-700">Problem</p>
+            <h3 className="mt-1 text-base font-bold leading-snug text-ink md:text-lg">{item.problem}</h3>
+          </div>
+          <div className="flex-1 bg-forest-base/40 px-5 py-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-forest-accent">Response</p>
+            <p className="mt-1 text-base leading-relaxed text-body">{item.response}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TabbedLists({ sections }: { sections: Array<{ title: string; items: string[] }> }) {
+  const [active, setActive] = useState(0)
+  const current = sections[Math.min(active, sections.length - 1)]
+
+  return (
+    <div className={panel}>
+      <div role="tablist" aria-label="Design areas" className="flex overflow-x-auto border-b border-forest-line/50">
+        {sections.map((section, index) => {
+          const selected = index === active
+          return (
+            <button
+              key={section.title}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActive(index)}
+              className={`pressable shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-bold transition-colors md:px-5 md:text-base ${
+                selected
+                  ? 'border-ochre-500 bg-forest-base/50 text-ink'
+                  : 'border-transparent text-body hover:bg-forest-base/30 hover:text-ink'
+              }`}
+            >
+              {section.title}
+            </button>
+          )
+        })}
+      </div>
+      <div role="tabpanel" className="p-5 md:p-6">
+        <BulletList items={current.items} />
+      </div>
+    </div>
+  )
+}
+
+/* ---------- sticky side panel ---------- */
+
+function WalkthroughCard({ notes }: { notes: WalkthroughNotes }) {
+  const active = useActiveMarker('[data-note-id]')
+  const [shown, setShown] = useState<{ id: string; label: string } | null>(null)
+
+  useEffect(() => {
+    if (active && notes[active.id]) setShown(active)
+  }, [active, notes])
+
+  const current = shown ?? (notes.intro ? { id: 'intro', label: 'Overview' } : null)
+  if (!current) return null
+  const note = notes[current.id]
+
+  return (
+    <div className="hidden border border-forest-accent/70 bg-forest-surface lg:block">
+      <div className="flex items-center gap-2 bg-forest-accent px-4 py-2.5 text-forest-base">
+        <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse bg-ochre-200" />
+        <p className="text-xs font-extrabold uppercase tracking-[0.2em]">Walkthrough</p>
+      </div>
+      <div key={current.id} className="note-fade space-y-2 px-4 pb-5 pt-4" aria-live="polite">
+        {current.label ? (
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ochre-700">{current.label}</p>
+        ) : null}
+        <h3 className="text-lg font-bold leading-snug text-ink">{note.title}</h3>
+        <p className="text-base leading-relaxed text-body">{note.text}</p>
+      </div>
+    </div>
+  )
+}
+
+function SectionNav() {
+  const [links, setLinks] = useState<Array<{ id: string; label: string }>>([])
+  const active = useActiveMarker('[data-nav-label]')
+
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-label]'))
+    setLinks(nodes.map((node) => ({ id: node.id, label: node.dataset.navLabel ?? node.id })))
+  }, [])
+
+  if (links.length < 3) return null
+
+  return (
+    <nav aria-label="On this page" className="hidden lg:block">
+      <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.2em] text-body/80">On this page</p>
+      <ul className="border-l border-forest-line/50">
+        {links.map((link) => {
+          const isActive = link.id === active?.id
+          return (
+            <li key={link.id}>
+              <a
+                href={`#${link.id}`}
+                onClick={(event) => {
+                  event.preventDefault()
+                  document.getElementById(link.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+                className={`-ml-px block border-l-2 py-0.5 pl-3 text-sm transition-colors ${
+                  isActive ? 'border-ochre-500 font-bold text-ink' : 'border-transparent text-body hover:text-ink'
+                }`}
+              >
+                {link.label}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+function ProjectSidebar({ project }: { project: ProjectItem }) {
+  const facts = [
+    { label: 'Role', value: project.role },
+    { label: 'Timeline', value: project.dates },
+    { label: 'Context', value: project.organization },
+    project.engineeringCaseStudy ? { label: 'Sponsor', value: project.engineeringCaseStudy.sponsor } : null
+  ].filter((fact): fact is { label: string; value: string } => fact !== null)
+  const skills = project.technicalCaseStudy?.tools ?? project.engineeringCaseStudy?.tools ?? project.tags
+
+  return (
+    <>
+      <div className="space-y-5">
+        <dl className={`divide-y divide-forest-line/40 ${panel}`}>
+          {facts.map((fact) => (
+            <div key={fact.label} className="grid grid-cols-[5.5rem_1fr] gap-3 px-4 py-2.5">
+              <dt className="pt-0.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-body/80">{fact.label}</dt>
+              <dd className="text-[0.95rem] font-semibold leading-snug text-ink">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="space-y-2">
+          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-body/80">Skills applied</p>
+          <ChipList items={skills} />
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pb-2">
+        {project.walkthrough ? <WalkthroughCard notes={project.walkthrough} /> : null}
+        <SectionNav />
+      </div>
+    </>
+  )
+}
+
+/* ---------- content layouts ---------- */
+
 function ProjectStorySections({ story }: { story: ProjectStory }) {
   return (
     <>
-      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-        <Card className="space-y-3 border-t-4 border-t-amber-400">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Engineering problem</p>
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">CAD history becomes ambiguous</h2>
-          <p className="text-base leading-relaxed text-body md:text-lg">{story.problem}</p>
-        </Card>
-        <Card className="space-y-3 border-t-4 border-t-sky-500">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">My solution</p>
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Make every handoff traceable</h2>
-          <p className="text-base leading-relaxed text-body md:text-lg">{story.solution}</p>
-        </Card>
-      </div>
-
-      <Card className="space-y-5 md:space-y-6">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Visual workflow</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">From approved model to reviewed revision</h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-4">
-          {story.workflow.map((step, index) => (
-            <div key={step.title} className="relative flex">
-              <div className={`w-full rounded-3xl border p-4 md:p-5 ${workflowToneClasses[step.tone]}`}>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] opacity-70">Step {index + 1}</p>
-                <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed opacity-80">{step.description}</p>
-              </div>
-              {index < story.workflow.length - 1 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-3 left-1/2 z-10 -translate-x-1/2 text-xl font-bold text-body md:-right-3 md:bottom-auto md:left-auto md:top-1/2 md:translate-x-0 md:-translate-y-1/2"
-                >
-                  →
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-4 text-xs font-bold uppercase tracking-[0.16em] text-body">
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-forest-accent" />Primary path</span>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" />Active branch</span>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-forest-accent" />Merged branch</span>
-        </div>
-      </Card>
-
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Key features</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Built for engineering handoffs</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {story.featureGroups.map((group) => (
-            <div key={group.title} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-5">
-              <h3 className="mb-3 text-lg font-bold text-ink md:text-xl">{group.title}</h3>
-              <DetailList items={group.items} />
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="space-y-5 overflow-hidden">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">System architecture</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Static interface, managed backend</h2>
-        </div>
-        <div className="mx-auto max-w-3xl space-y-2">
-          {story.architecture.map((node, index) => (
-            <div key={node.title}>
-              <div className="rounded-3xl border border-sky-200 bg-gradient-to-r from-forest-surface to-sky-50 p-4 text-center shadow-soft md:p-5">
-                <h3 className="text-base font-bold text-ink md:text-lg">{node.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-body md:text-base">{node.description}</p>
-              </div>
-              {index < story.architecture.length - 1 ? (
-                <div aria-hidden="true" className="py-1 text-center text-xl font-bold text-sky-500">↓</div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Database & storage design</h2>
-          <DetailList items={story.dataAndStorage} />
-        </Card>
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Security & permissions</h2>
-          <DetailList items={story.security} />
-        </Card>
-      </div>
-
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Technical challenges</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Design decisions and tradeoffs</h2>
-        </div>
+      <Section id="problem" nav="Problem & solution" eyebrow="Problem & solution" title="Making CAD handoffs traceable">
         <div className="grid gap-3 md:grid-cols-2">
-          {story.challenges.map((item) => (
-            <div key={item.challenge} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-5">
-              <h3 className="text-base font-bold text-ink md:text-lg">{item.challenge}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-body md:text-base">{item.solution}</p>
-            </div>
-          ))}
+          <div className={`p-5 ${panel} border-t-2 border-t-ochre-500`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-ochre-700">The problem</p>
+            <p className="mt-2 text-base leading-relaxed text-body md:text-lg">{story.problem}</p>
+          </div>
+          <div className={`p-5 ${panel} border-t-2 border-t-forest-accent`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-forest-accent">My solution</p>
+            <p className="mt-2 text-base leading-relaxed text-body md:text-lg">{story.solution}</p>
+          </div>
         </div>
-      </Card>
+      </Section>
 
-      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">What I learned</h2>
-          <DetailList items={story.lessons} />
-        </Card>
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Potential improvements</h2>
-          <DetailList items={story.futureImprovements} />
-        </Card>
-      </div>
+      <Section id="workflow" nav="Workflow" eyebrow="Workflow" title="From approved model to reviewed revision">
+        <ol className="grid gap-3 md:grid-cols-4">
+          {story.workflow.map((step, index) => (
+            <li key={step.title} className={`p-4 ${panel} ${step.tone === 'active' ? 'border-t-2 border-t-ochre-500' : 'border-t-2 border-t-forest-accent'}`}>
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-body/80">Step {index + 1}</p>
+              <h3 className="mt-1.5 text-lg font-bold text-ink">{step.title}</h3>
+              <p className="mt-1.5 text-base leading-relaxed text-body">{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="features" nav="Features" eyebrow="Key features" title="Built for engineering handoffs">
+        <TabbedLists sections={story.featureGroups} />
+      </Section>
+
+      <Section id="architecture" nav="Architecture" eyebrow="System architecture" title="Static interface, managed backend">
+        <FlowChain nodes={story.architecture} label="System architecture" />
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">Data & storage</h3>
+            <BulletList items={story.dataAndStorage} />
+          </div>
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">Security & permissions</h3>
+            <BulletList items={story.security} />
+          </div>
+        </div>
+      </Section>
+
+      <Section id="challenges" nav="Design decisions" eyebrow="Design decisions" title="Problems and how I handled them">
+        <ProblemResponseGrid items={story.challenges.map((item) => ({ problem: item.challenge, response: item.solution }))} />
+      </Section>
+
+      <Section id="lessons" nav="Lessons" eyebrow="Reflection" title="What I learned and what comes next">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">What I learned</h3>
+            <BulletList items={story.lessons} />
+          </div>
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">Next improvements</h3>
+            <BulletList items={story.futureImprovements} />
+          </div>
+        </div>
+      </Section>
     </>
   )
 }
 
 function EngineeringCaseStudySections({ caseStudy, contributions }: { caseStudy: EngineeringCaseStudy; contributions: string[] }) {
-  const projectFacts = [
+  const stats = [
     { label: 'Sponsor', value: caseStudy.sponsor },
     { label: 'Team', value: caseStudy.teamSize },
     { label: 'Budget', value: caseStudy.budget },
-    { label: 'Current phase', value: caseStudy.phase }
+    { label: 'Phase', value: caseStudy.phase }
   ]
 
   return (
     <>
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">Project overview</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">A controlled way to work overhead</h2>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {projectFacts.map((fact) => (
-            <div key={fact.label} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-body/70">{fact.label}</p>
-              <p className="mt-2 text-base font-bold leading-snug text-ink">{fact.value}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="space-y-3 border-t-4 border-t-amber-400">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Engineering challenge</p>
-        <h2 className="text-2xl font-bold text-ink md:text-3xl">Control a heavy payload in a constrained envelope</h2>
-        <p className="text-base leading-relaxed text-body md:text-lg">{caseStudy.challenge}</p>
-      </Card>
-
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Key requirements</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Design boundaries that shape every concept</h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {caseStudy.requirements.map((requirement) => (
-            <div key={requirement.title} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-5">
-              <h3 className="text-base font-bold text-ink md:text-lg">{requirement.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-body md:text-base">{requirement.description}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Engineering process</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">From customer need to verified prototype</h2>
-        </div>
-        <ol className="space-y-3">
-          {caseStudy.process.map((step, index) => (
-            <li key={step.title} className="grid gap-3 rounded-3xl border border-forest-line bg-forest-surface/80 p-4 sm:grid-cols-[3rem_1fr] md:p-5">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-sky-500 text-sm font-bold text-white">
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-ink">{step.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-body md:text-base">{step.description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Card>
-
-      <Card className="space-y-5 border-t-4 border-t-amber-400">
-        <div>
-          <div className="inline-flex rounded-full border border-forest-line bg-forest-raised px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-forest-accent">
-            Concept Design Team #3 proposal
-          </div>
-          <h2 className="mt-3 text-2xl font-bold text-ink md:text-3xl">Version 2 mechanism concept</h2>
-          <p className="mt-3 text-base leading-relaxed text-body md:text-lg">{caseStudy.concept.summary}</p>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-5">
-          {caseStudy.concept.elements.map((element, index) => (
-            <div key={element.title} className="relative flex">
-              <div className="w-full rounded-3xl border border-sky-200 bg-gradient-to-b from-forest-surface to-sky-50 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Element {index + 1}</p>
-                <h3 className="mt-2 text-base font-bold text-ink">{element.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-body">{element.description}</p>
-              </div>
-              {index < caseStudy.concept.elements.length - 1 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-3 left-1/2 z-10 -translate-x-1/2 text-xl font-bold text-sky-500 md:-right-3 md:bottom-auto md:left-auto md:top-1/2 md:translate-x-0 md:-translate-y-1/2"
-                >
-                  →
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-      </Card>
-
       {contributions.length > 0 ? (
-        <Card className="space-y-4 border-t-4 border-t-sky-500">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">My work</p>
-            <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">My contributions</h2>
+        <section id="contributions" data-nav-label="My contributions" data-note-id="contributions" className="scroll-mt-24 border-t border-line/60 pt-7 md:pt-9">
+          <div className="bg-forest-accent p-5 text-forest-base md:p-7">
+            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-ochre-200">
+              <span aria-hidden="true" className="h-px w-8 bg-ochre-200" />
+              My work
+            </p>
+            <h2 className="mt-2 text-2xl font-bold md:text-3xl">My contributions</h2>
+            <div className="mt-4 lg:hidden [&>div]:bg-forest-base [&>div]:text-ink">
+              <InlineNote id="contributions" />
+            </div>
+            <ul className="mt-4 space-y-3">
+              {contributions.map((item) => (
+                <li key={item} className="flex gap-3 text-base leading-relaxed md:text-lg">
+                  <CheckIcon className="mt-1.5 h-4 w-4 shrink-0 text-ochre-200" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <DetailList items={contributions} />
-        </Card>
+        </section>
       ) : null}
 
-      <Card className="space-y-4">
-        <h2 className="text-2xl font-bold text-ink md:text-3xl">Engineering tools & methods</h2>
-        <div className="flex flex-wrap gap-2">
-          {caseStudy.tools.map((tool) => (
-            <Chip key={tool} label={tool} />
+      <Section id="challenge" nav="The challenge" eyebrow="The challenge" title="Control a heavy payload in a constrained envelope" intro={caseStudy.challenge}>
+        <dl className="grid grid-cols-2 border border-forest-line/50 lg:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="border-forest-line/40 bg-forest-surface p-4 [&:not(:last-child)]:border-r max-lg:[&:nth-child(2)]:border-r-0 max-lg:[&:nth-child(-n+2)]:border-b">
+              <dt className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-body/80">{stat.label}</dt>
+              <dd className="mt-1.5 text-lg font-bold leading-snug text-ink">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section id="requirements" nav="Requirements" eyebrow="Key requirements" title="Design boundaries that shape every concept">
+        <div className="grid gap-3 md:grid-cols-2">
+          {caseStudy.requirements.map((requirement) => (
+            <div key={requirement.title} className={`p-5 ${panel}`}>
+              <h3 className="flex items-center gap-2.5 text-base font-bold text-ink md:text-lg">
+                <span aria-hidden="true" className="h-2 w-2 bg-ochre-500" />
+                {requirement.title}
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{requirement.description}</p>
+            </div>
           ))}
         </div>
-      </Card>
+      </Section>
 
-      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-        <Card className="space-y-4">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Current status</p>
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">{caseStudy.phase}</h2>
-          <p className="text-base leading-relaxed text-body md:text-lg">{caseStudy.currentStatus}</p>
-        </Card>
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Next steps</h2>
-          <DetailList items={caseStudy.nextSteps} />
-        </Card>
-      </div>
+      <Section id="process" nav="Process" eyebrow="Engineering process" title="From customer need to verified prototype">
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {caseStudy.process.map((step, index) => {
+            const current = caseStudy.currentStep ?? -1
+            const state = index < current ? 'done' : index === current ? 'current' : 'upcoming'
+            return (
+              <li
+                key={step.title}
+                className={`relative p-4 ${panel} ${state === 'current' ? 'border-2 border-ochre-500' : ''} ${state === 'upcoming' ? 'opacity-80' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`grid h-8 w-8 place-items-center text-sm font-extrabold ${
+                      state === 'done' ? 'bg-forest-accent text-forest-base' : state === 'current' ? 'bg-ochre-500 text-forest-surface' : 'border border-forest-line text-body'
+                    }`}
+                  >
+                    {state === 'done' ? <CheckIcon className="h-4 w-4" /> : index + 1}
+                  </span>
+                  {state === 'current' ? (
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ochre-700">Current phase</span>
+                  ) : state === 'done' ? (
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-forest-accent">Complete</span>
+                  ) : null}
+                </div>
+                <h3 className="mt-3 text-lg font-bold text-ink">{step.title}</h3>
+                <p className="mt-1 text-base leading-relaxed text-body">{step.description}</p>
+              </li>
+            )
+          })}
+        </ol>
+      </Section>
 
-      <Card className="space-y-4">
-        <h2 className="text-2xl font-bold text-ink md:text-3xl">Planned final deliverables</h2>
-        <DetailList items={caseStudy.finalDeliverables} />
-      </Card>
+      <Section id="concept" nav="Version 2 concept" eyebrow="Concept Design Team #3 proposal" title="Version 2 mechanism concept" intro={caseStudy.concept.summary}>
+        <FlowChain nodes={caseStudy.concept.elements} label="Version 2 mechanism elements" />
+      </Section>
 
-      <div className="rounded-3xl border border-forest-line bg-forest-raised/80 px-5 py-4 text-sm leading-relaxed text-body md:px-6 md:text-base">
-        <span className="font-bold text-ink">Project information notice: </span>
-        {caseStudy.disclaimer}
-      </div>
+      <Section id="status" nav="Status & next steps" eyebrow="Status" title="Where the project stands">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className={`border-l-4 border-l-ochre-500 p-5 ${panel}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-ochre-700">{caseStudy.phase}</p>
+            <p className="mt-2 text-base leading-relaxed text-ink md:text-lg">{caseStudy.currentStatus}</p>
+          </div>
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">Next steps</h3>
+            <BulletList items={caseStudy.nextSteps} />
+          </div>
+        </div>
+        {caseStudy.finalDeliverables.length > 0 ? (
+          <div className={`p-5 ${panel}`}>
+            <h3 className="mb-3 text-lg font-bold text-ink">Planned final deliverables</h3>
+            <BulletList items={caseStudy.finalDeliverables} />
+          </div>
+        ) : null}
+        <p className="text-sm leading-relaxed text-body/90">{caseStudy.disclaimer}</p>
+      </Section>
     </>
   )
 }
 
 function StandardProjectSections({ project }: { project: ProjectItem }) {
-  const projectFacts = [
-    { label: 'Role', value: project.role },
-    { label: 'Context', value: project.organization },
-    { label: 'Timeline', value: project.dates },
-    { label: 'Focus', value: project.categories.join(' · ') }
-  ]
+  if (project.bullets.length === 0 && project.fullDetails.length === 0) return null
 
   return (
-    <>
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">Project overview</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Project at a glance</h2>
-          <p className="mt-3 max-w-4xl text-base leading-relaxed text-body md:text-lg">{project.description}</p>
+    <Section id="work" nav="What I did" eyebrow="My work" title="What I did">
+      {project.bullets.length > 0 ? <CheckList items={project.bullets} /> : null}
+      {project.fullDetails.length > 0 ? (
+        <div className={`p-5 ${panel}`}>
+          <h3 className="mb-3 text-lg font-bold text-ink">{project.bullets.length > 0 ? 'Engineering details' : 'Design and build'}</h3>
+          <BulletList items={project.fullDetails} />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {projectFacts.map((fact) => (
-            <div key={fact.label} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-body/70">{fact.label}</p>
-              <p className="mt-2 text-sm font-bold leading-snug text-ink md:text-base">{fact.value}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <div className={`grid gap-5 md:gap-6 ${project.bullets.length > 0 ? 'md:grid-cols-2' : ''}`}>
-        {project.bullets.length > 0 ? (
-          <Card className="space-y-4 border-t-4 border-t-sky-500">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">My work</p>
-              <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Key contributions</h2>
-            </div>
-            <DetailList items={project.bullets} />
-          </Card>
-        ) : null}
-
-        <Card className="space-y-4 border-t-4 border-t-amber-400">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Engineering approach</p>
-            <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Design and implementation</h2>
-          </div>
-          <DetailList items={project.fullDetails} />
-        </Card>
-      </div>
-
-      <Card className="space-y-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Tools & methods</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Technical toolkit</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {project.tags.map((tag) => (
-            <Chip key={tag} label={tag} />
-          ))}
-        </div>
-      </Card>
-    </>
+      ) : null}
+    </Section>
   )
 }
 
 function TechnicalCaseStudySections({ caseStudy }: { caseStudy: TechnicalCaseStudy }) {
   return (
     <>
-      <Card className="space-y-4 border-t-4 border-t-sky-500">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">Project objective</p>
-        <h2 className="text-2xl font-bold text-ink md:text-3xl">Engineering goal</h2>
-        <p className="text-base leading-relaxed text-body md:text-lg">{caseStudy.objective}</p>
+      <Section id="goal" nav="Goal & status" eyebrow="Engineering goal" title="What it has to do" intro={caseStudy.objective}>
         {caseStudy.currentStatus ? (
-          <div className="rounded-3xl border border-forest-line bg-forest-raised/80 p-4 md:p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-accent">Current status</p>
-            <p className="mt-2 text-sm leading-relaxed text-ink md:text-base">{caseStudy.currentStatus}</p>
+          <div className={`border-l-4 border-l-ochre-500 p-5 ${panel}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-ochre-700">Current status</p>
+            <p className="mt-2 text-base leading-relaxed text-ink md:text-lg">{caseStudy.currentStatus}</p>
           </div>
         ) : null}
-      </Card>
+      </Section>
 
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">System specifications</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Platform at a glance</h2>
-        </div>
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Section id="specs" nav="Specifications" eyebrow="Specifications" title="Platform at a glance">
+        <dl className={`grid md:grid-cols-2 ${panel}`}>
           {caseStudy.specifications.map((specification) => (
-            <div key={specification.label} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-4">
-              <dt className="text-xs font-bold uppercase tracking-[0.16em] text-body/70">{specification.label}</dt>
-              <dd className="mt-2 text-sm font-bold leading-relaxed text-ink md:text-base">{specification.value}</dd>
+            <div key={specification.label} className="grid grid-cols-[8.5rem_1fr] gap-3 border-b border-forest-line/35 px-4 py-3 md:odd:border-r">
+              <dt className="pt-0.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-body/80">{specification.label}</dt>
+              <dd className="text-base font-semibold leading-snug text-ink">{specification.value}</dd>
             </div>
           ))}
         </dl>
-      </Card>
+      </Section>
 
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">System architecture</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">How the subsystems work together</h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-4">
-          {caseStudy.architecture.map((subsystem, index) => (
-            <div key={subsystem.title} className="relative flex">
-              <div className="w-full rounded-3xl border border-sky-200 bg-gradient-to-b from-forest-surface to-sky-50 p-4 md:p-5">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Subsystem {index + 1}</p>
-                <h3 className="mt-2 text-lg font-bold text-ink">{subsystem.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-body">{subsystem.description}</p>
-              </div>
-              {index < caseStudy.architecture.length - 1 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-3 left-1/2 z-10 -translate-x-1/2 text-xl font-bold text-sky-500 md:-right-3 md:bottom-auto md:left-auto md:top-1/2 md:translate-x-0 md:-translate-y-1/2"
-                >
-                  →
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      </Card>
+      <Section id="architecture" nav="Architecture" eyebrow="System architecture" title="How the subsystems work together">
+        <FlowChain nodes={caseStudy.architecture} label="System architecture" />
+      </Section>
 
-      <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
-        {caseStudy.designSections.map((section, index) => (
-          <Card
-            key={section.title}
-            className={`space-y-4 border-t-4 ${index % 2 === 0 ? 'border-t-sky-500' : 'border-t-amber-400'}`}
-          >
-            <h2 className="text-xl font-bold text-ink md:text-2xl">{section.title}</h2>
-            <DetailList items={section.items} />
-          </Card>
-        ))}
-      </div>
+      <Section id="design" nav="Design work" eyebrow="Design work" title="Key design decisions">
+        <TabbedLists sections={caseStudy.designSections} />
+      </Section>
 
-      <Card className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-body/70">Design iterations & challenges</p>
-          <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Problems investigated and responses</h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {caseStudy.challenges.map((item) => (
-            <div key={item.challenge} className="rounded-3xl border border-forest-line bg-forest-surface/80 p-5">
-              <h3 className="text-base font-bold text-ink md:text-lg">{item.challenge}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-body md:text-base">{item.response}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <Section id="challenges" nav="Problems solved" eyebrow="Problems solved" title="Problems I worked through">
+        <ProblemResponseGrid items={caseStudy.challenges.map((item) => ({ problem: item.challenge, response: item.response }))} />
+      </Section>
 
-      <div className="grid gap-5 md:grid-cols-[1.35fr_0.65fr] md:gap-6">
-        <Card className="space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Testing & results</p>
-            <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">Demonstrated outcomes</h2>
-          </div>
-          <DetailList items={caseStudy.results} />
-        </Card>
-        <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Skills & tools</h2>
-          <div className="flex flex-wrap gap-2">
-            {caseStudy.tools.map((tool) => (
-              <Chip key={tool} label={tool} />
-            ))}
-          </div>
-        </Card>
-      </div>
-
+      <Section id="results" nav="Results" eyebrow="Results" title="Demonstrated outcomes">
+        <CheckList items={caseStudy.results} />
+      </Section>
     </>
   )
 }
@@ -500,27 +610,28 @@ export function ProjectDetailPage() {
   if (!project) {
     return (
       <div className="site-theme min-h-screen bg-forest-base px-4 py-8 text-ink md:px-12 md:py-12 lg:px-16">
-        <div className="mx-auto max-w-5xl">
-          <Card className="space-y-4 text-center">
-            <h1 className="text-4xl font-bold text-ink">Project Not Found</h1>
-            <p className="text-xl text-body">The requested project page does not exist yet.</p>
-            <div>
-              <Link
-                to="/"
-                className="pressable inline-flex rounded-full border border-sky-200 bg-sky-500 px-6 py-3 text-lg font-bold text-white transition-all hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2"
-              >
-                Back to Portfolio
-              </Link>
-            </div>
-          </Card>
+        <div className="mx-auto max-w-5xl space-y-4 border-t border-line/70 py-6 text-center">
+          <h1 className="text-4xl font-bold text-ink">Project Not Found</h1>
+          <p className="text-xl text-body">The requested project page does not exist yet.</p>
+          <div>
+            <Link
+              to="/"
+              className="pressable inline-flex border border-forest-accent bg-forest-accent px-6 py-3 text-lg font-bold text-forest-base transition-all hover:bg-ink"
+            >
+              Back to Portfolio
+            </Link>
+          </div>
         </div>
       </div>
     )
   }
 
+  const statusComplete = project.statusTone === 'complete'
+
   return (
-    <div className="site-theme min-h-screen bg-forest-base px-4 text-ink md:px-12 lg:px-16">
-      <div className="mx-auto max-w-5xl space-y-5 md:space-y-6">
+    <WalkthroughContext.Provider value={project.walkthrough ?? {}}>
+    <div className="site-theme min-h-screen bg-forest-base px-4 pb-16 text-ink md:px-10 lg:px-14">
+      <div className="mx-auto max-w-7xl">
         <header className="sticky top-0 z-50 flex items-center justify-between gap-4 border-b border-forest-line bg-forest-base/95 py-4 backdrop-blur-sm">
           <Link to="/" className="text-sm font-extrabold uppercase tracking-[0.16em] text-ink md:text-lg">Thomas Weik</Link>
           <Link
@@ -531,7 +642,8 @@ export function ProjectDetailPage() {
           </Link>
         </header>
 
-        <Card className="space-y-4 md:space-y-5">
+        {/* ---------- hero ---------- */}
+        <div data-note-id="intro" data-note-label="Overview" className="space-y-4 pt-5 md:space-y-5 md:pt-6">
           {project.modelPath ? (
             <StepModelViewer
               modelPath={project.modelPath}
@@ -551,181 +663,179 @@ export function ProjectDetailPage() {
               {project.modelCaption}
             </p>
           ) : null}
-          {project.coverImage ? (
-            <div className="h-48 overflow-hidden rounded-3xl border border-forest-line/70 bg-forest-surface md:h-64">
-              <ResponsiveImage
-                src={project.coverImage}
-                alt={project.coverAlt ?? `${project.title} cover`}
-                className={`h-full w-full ${
-                  project.coverFit === 'contain' ? 'object-contain' : 'object-cover'
-                } ${project.coverPosition ?? 'object-center'}`}
-                style={project.coverScale ? { transform: `scale(${project.coverScale})` } : undefined}
-                sizes="(min-width: 1024px) 960px, 100vw"
-                loading="eager"
-                fetchPriority="high"
-              />
-            </div>
-          ) : (
-            <div className={`h-48 rounded-3xl border border-forest-line/70 bg-gradient-to-br md:h-64 ${project.visual}`} />
-          )}
-          <div className="space-y-2.5 md:space-y-3">
-            <p className="text-sm font-semibold text-body md:text-lg">{project.categories.join(' · ')}</p>
-            <h1 className="text-3xl font-bold text-ink md:text-5xl">{project.title}</h1>
-            {project.subtitle ? (
-              <p className="max-w-4xl text-xl font-bold leading-snug text-ink/90 md:text-3xl">{project.subtitle}</p>
-            ) : null}
-            <p className="text-lg font-semibold text-sky-700 md:text-2xl">{project.role}</p>
-            <p className="text-sm text-body md:text-lg">
-              {project.organization} · {project.dates}
-            </p>
-            {project.status ? (
-              <p className={`inline-flex w-fit items-center gap-2 border px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em] ${project.statusTone === 'complete' ? 'border-emerald-700 bg-emerald-200 text-emerald-950' : 'border-amber-700 bg-amber-200 text-amber-950'}`}>
-                <span className={`h-2 w-2 ${project.statusTone === 'complete' ? 'bg-emerald-800' : 'bg-amber-800'}`} aria-hidden="true" />
-                {project.status}
-              </p>
-            ) : null}
-            <p className="text-base leading-relaxed text-body md:text-xl">{project.overview}</p>
-          </div>
 
-          <div className="flex flex-wrap gap-2">
-            {project.tags.map((tag) => (
-              <Chip key={tag} label={tag} />
-            ))}
-          </div>
-          {project.links ? (
-            <div className="flex flex-wrap gap-3 pt-1">
-              {project.links.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`pressable inline-flex rounded-full border px-5 py-2.5 text-sm font-bold transition-all  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 md:text-base ${
-                    link.variant === 'secondary'
-                      ? 'border-forest-line bg-forest-surface text-ink hover:border-sky-300 hover:text-sky-700'
-                      : 'border-forest-accent bg-forest-accent text-forest-base hover:bg-ink'
+          <div className={`grid gap-6 lg:items-end ${project.coverImage ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : ''}`}>
+            <div className="space-y-3 md:space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-body md:text-sm">{project.categories.join(' · ')}</p>
+              <h1 className="text-3xl font-bold leading-[1.05] text-ink md:text-5xl">{project.title}</h1>
+              {project.subtitle ? (
+                <p className="max-w-3xl text-lg font-semibold leading-snug text-ink/85 md:text-2xl">{project.subtitle}</p>
+              ) : null}
+              {project.status ? (
+                <p
+                  className={`inline-flex w-fit items-center gap-2 border px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em] ${
+                    statusComplete ? 'border-emerald-700 bg-emerald-200 text-emerald-950' : 'border-ochre-700 bg-ochre-100 text-ochre-900'
                   }`}
                 >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          ) : null}
-        </Card>
-
-        {project.story ? <ProjectStorySections story={project.story} /> : null}
-        {project.engineeringCaseStudy ? (
-          <EngineeringCaseStudySections caseStudy={project.engineeringCaseStudy} contributions={project.bullets} />
-        ) : null}
-        {project.technicalCaseStudy ? (
-          <TechnicalCaseStudySections caseStudy={project.technicalCaseStudy} />
-        ) : null}
-        {!project.story && !project.engineeringCaseStudy && !project.technicalCaseStudy ? (
-          <StandardProjectSections project={project} />
-        ) : null}
-
-        {project.media?.length || project.mediaPlaceholders?.length ? <Card className="space-y-4">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">Project Gallery</h2>
-          {project.media && project.media.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-              {project.media.map((item, index) => (
-                <button
-                  key={item.src}
-                  type="button"
-                  onClick={() => setActiveMediaIndex(index)}
-                  className="pressable group flex h-full w-full flex-col rounded-3xl border border-forest-line/70 bg-forest-surface p-3 text-left shadow-soft transition-all duration-300  hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 md:p-4"
-                >
-                  <div
-                    className={`relative overflow-hidden rounded-2xl bg-forest-raised transition-transform duration-300  ${
-                      item.layout === 'portrait' ? 'h-64 sm:h-72 md:h-[30rem]' : 'h-36 sm:h-40'
-                    }`}
-                  >
-                    <ResponsiveImage
-                      src={item.src}
-                      alt={item.alt}
-                      className={`h-full w-full ${
-                        item.thumbnailFit === 'contain' || item.layout === 'portrait' || project.story ? 'object-contain' : 'object-cover'
+                  <span className={`h-2 w-2 ${statusComplete ? 'bg-emerald-800' : 'bg-ochre-700'}`} aria-hidden="true" />
+                  {project.status}
+                </p>
+              ) : null}
+              <p className="max-w-3xl text-base leading-relaxed text-body md:text-lg">{project.overview}</p>
+              {project.links ? (
+                <div className="flex flex-wrap gap-3 pt-1">
+                  {project.links.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`pressable inline-flex border px-5 py-2.5 text-sm font-bold transition-all md:text-base ${
+                        link.variant === 'secondary'
+                          ? 'border-forest-line bg-forest-surface text-ink hover:border-forest-accent hover:text-forest-accent'
+                          : 'border-forest-accent bg-forest-accent text-forest-base hover:bg-ink'
                       }`}
-                      style={item.thumbnailScale ? { transform: `scale(${item.thumbnailScale})` } : undefined}
-                      loading="lazy"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            {project.coverImage ? (
+              <div className={project.coverCompanion ? 'grid grid-cols-2 gap-3' : undefined}>
+                <div className="h-48 overflow-hidden border border-forest-line/60 bg-forest-surface md:h-64">
+                  <ResponsiveImage
+                    src={project.coverImage}
+                    alt={project.coverAlt ?? `${project.title} cover`}
+                    className={`h-full w-full ${project.coverFit === 'contain' ? 'object-contain' : 'object-cover'} ${project.coverPosition ?? 'object-center'}`}
+                    style={project.coverScale ? { transform: `scale(${project.coverScale})` } : undefined}
+                    sizes="(min-width: 1024px) 560px, 100vw"
+                    loading="eager"
+                    fetchPriority="high"
+                  />
+                </div>
+                {project.coverCompanion ? (
+                  <figure className="relative h-48 overflow-hidden border border-forest-line/60 bg-forest-surface md:h-64">
+                    <ResponsiveImage
+                      src={project.coverCompanion.src}
+                      alt={project.coverCompanion.alt}
+                      className="h-full w-full object-cover object-center"
+                      sizes="(min-width: 1024px) 280px, 50vw"
+                      loading="eager"
                     />
-                    {item.videoSrc ? (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 grid place-items-center"
-                      >
-                        <span className="grid h-14 w-14 place-items-center border border-forest-line bg-forest-surface/90 text-forest-accent md:h-16 md:w-16">
-                          <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 md:h-7 md:w-7" fill="currentColor">
-                            <path d="M8 5v14l11-7z" />
-                          </svg>
-                        </span>
-                      </span>
+                    {project.coverCompanion.caption ? (
+                      <figcaption className="absolute bottom-2 left-2 right-2 w-fit bg-forest-base/90 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-forest-accent md:text-xs">
+                        {project.coverCompanion.caption}
+                      </figcaption>
                     ) : null}
-                  </div>
-                  <div className="mt-3 space-y-2">
-                    <p className="text-sm font-semibold text-body md:text-base">{item.caption}</p>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-sky-700 md:text-sm">
-                      {item.videoSrc ? 'Click to play video' : 'Click to expand'}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {project.mediaPlaceholders && project.mediaPlaceholders.length > 0 ? (
-            <>
-              <p className="text-lg text-body">Planned project visuals. Add only approved, publicly shareable images.</p>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {project.mediaPlaceholders?.map((placeholder) => (
-                  <div
-                    key={placeholder}
-                    className="rounded-3xl border border-forest-line/70 bg-forest-surface p-3 shadow-soft md:p-4"
-                  >
-                    <div className="h-32 rounded-2xl bg-gradient-to-br from-sky-100 to-forest-raised md:h-40" />
-                    <p className="mt-3 text-sm font-semibold text-body md:text-base">{placeholder}</p>
-                  </div>
-                ))}
+                  </figure>
+                ) : null}
               </div>
-            </>
-          ) : null}
-        </Card> : null}
+            ) : null}
+          </div>
+        </div>
 
-        {project.previousModels?.map((model) => (
-          <Card key={model.path} className="space-y-4 md:space-y-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Earlier concept model</p>
-              <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">{model.caption}</h2>
-            </div>
-            <StepModelViewer
-              modelPath={model.path}
-              projectTitle={`${project.title} ${model.caption}`}
-              mode="manual"
-              rotationOffsetDegrees={model.rotationDegrees}
-              rotationXDegrees={model.rotationXDegrees}
-              viewAxisRotationDegrees={model.viewAxisRotationDegrees}
-              cameraPosition={model.cameraPosition}
-            />
-          </Card>
-        ))}
+        {/* ---------- body: content + sticky panel ---------- */}
+        <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <aside className="lg:order-last">
+            <ProjectSidebar key={project.slug} project={project} />
+          </aside>
 
-        {project.bomPdf ? (
-          <Card className="space-y-4 md:space-y-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-forest-accent">Working concept document</p>
-              <h2 className="mt-2 text-2xl font-bold text-ink md:text-3xl">{project.bomPdf.title}</h2>
-              <p className="mt-3 text-base leading-relaxed text-body md:text-lg">{project.bomPdf.description}</p>
-            </div>
-            <PdfDocumentViewer path={project.bomPdf.path} title={project.bomPdf.title} />
-            <a
-              href={`${import.meta.env.BASE_URL}${project.bomPdf.path}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex w-fit border border-forest-line px-4 py-2 text-sm font-bold text-forest-accent transition-colors hover:border-forest-accent focus-visible:outline-2 focus-visible:outline-forest-accent"
-            >
-              Open the PDF in a new tab
-            </a>
-          </Card>
-        ) : null}
+          <main className="min-w-0 space-y-8 md:space-y-10">
+            {project.story ? <ProjectStorySections story={project.story} /> : null}
+            {project.engineeringCaseStudy ? (
+              <EngineeringCaseStudySections caseStudy={project.engineeringCaseStudy} contributions={project.bullets} />
+            ) : null}
+            {project.technicalCaseStudy ? <TechnicalCaseStudySections caseStudy={project.technicalCaseStudy} /> : null}
+            {!project.story && !project.engineeringCaseStudy && !project.technicalCaseStudy ? (
+              <StandardProjectSections project={project} />
+            ) : null}
+
+            {project.media?.length ? (
+              <Section id="gallery" nav="Gallery" eyebrow="Gallery" title="Project gallery">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3">
+                  {project.media.map((item, index) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => setActiveMediaIndex(index)}
+                      className={`pressable group flex h-full w-full flex-col text-left transition-colors hover:border-forest-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-accent ${panel}`}
+                    >
+                      <div
+                        className={`relative overflow-hidden bg-forest-raised ${
+                          item.layout === 'portrait' ? 'h-64 sm:h-72 md:h-[26rem]' : 'h-40 sm:h-44'
+                        }`}
+                      >
+                        <ResponsiveImage
+                          src={item.src}
+                          alt={item.alt}
+                          className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                            item.thumbnailFit === 'contain' || item.layout === 'portrait' || project.story ? 'object-contain' : 'object-cover'
+                          }`}
+                          style={item.thumbnailScale ? { transform: `scale(${item.thumbnailScale})` } : undefined}
+                          loading="lazy"
+                        />
+                        {item.videoSrc ? (
+                          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+                            <span className="grid h-14 w-14 place-items-center border border-forest-line bg-forest-surface/90 text-forest-accent md:h-16 md:w-16">
+                              <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 md:h-7 md:w-7" fill="currentColor">
+                                <path d="M8 5v14l11-7z" />
+                              </svg>
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-1 items-start justify-between gap-3 px-3.5 py-3">
+                        <p className="text-sm font-semibold leading-snug text-body md:text-base">{item.caption}</p>
+                        <span aria-hidden="true" className="shrink-0 text-xs font-extrabold uppercase tracking-[0.16em] text-forest-accent">
+                          {item.videoSrc ? 'Play' : 'View'}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+            ) : null}
+
+            {project.previousModels && project.previousModels.length > 0 ? (
+              <Section id="earlier-models" nav="Earlier models" eyebrow="Earlier concept models" title="How the design evolved">
+                <div className="space-y-6">
+                  {project.previousModels.map((model, index) => (
+                    <div key={model.path} data-note-id={`earlier-model-${index}`} data-note-label="Earlier concept model" className="space-y-3">
+                      <h3 className="text-lg font-bold text-ink md:text-xl">{model.caption}</h3>
+                      <InlineNote id={`earlier-model-${index}`} />
+                      <StepModelViewer
+                        modelPath={model.path}
+                        projectTitle={`${project.title} ${model.caption}`}
+                        mode="manual"
+                        rotationOffsetDegrees={model.rotationDegrees}
+                        rotationXDegrees={model.rotationXDegrees}
+                        viewAxisRotationDegrees={model.viewAxisRotationDegrees}
+                        cameraPosition={model.cameraPosition}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            ) : null}
+
+            {project.bomPdf ? (
+              <Section id="bom" nav="Bill of materials" eyebrow="Working concept document" title={project.bomPdf.title} intro={project.bomPdf.description}>
+                <PdfDocumentViewer path={project.bomPdf.path} title={project.bomPdf.title} />
+                <a
+                  href={`${import.meta.env.BASE_URL}${project.bomPdf.path}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-fit border border-forest-line px-4 py-2 text-sm font-bold text-forest-accent transition-colors hover:border-forest-accent"
+                >
+                  Open the PDF in a new tab
+                </a>
+              </Section>
+            ) : null}
+          </main>
+        </div>
       </div>
 
       {projectMedia.length > 0 && activeMediaIndex !== null ? (
@@ -810,5 +920,6 @@ export function ProjectDetailPage() {
         </div>
       ) : null}
     </div>
+    </WalkthroughContext.Provider>
   )
 }

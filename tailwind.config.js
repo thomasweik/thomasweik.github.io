@@ -18,6 +18,14 @@ export default {
           line: '#89977d',
           accent: '#24563b'
         },
+        ochre: {
+          50: '#f4ead4',
+          100: '#ecdcb6',
+          200: '#dfc48e',
+          500: '#a56f2b',
+          700: '#7a501c',
+          900: '#4a3210'
+        },
         sky: {
           50: '#e2e9db',
           100: '#d1ddca',
