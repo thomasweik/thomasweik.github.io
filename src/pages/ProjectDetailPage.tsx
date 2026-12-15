@@ -709,8 +709,10 @@ export function ProjectDetailPage() {
                   <ResponsiveImage
                     src={project.coverImage}
                     alt={project.coverAlt ?? `${project.title} cover`}
-                    className={`h-full w-full ${project.coverFit === 'contain' ? 'object-contain' : 'object-cover'} ${project.coverPosition ?? 'object-center'}`}
-                    style={project.coverScale ? { transform: `scale(${project.coverScale})` } : undefined}
+                    className={`h-full w-full ${
+                      project.coverFit === 'contain' && !project.coverCompanion ? 'object-contain' : 'object-cover'
+                    } ${project.coverPosition ?? 'object-center'}`}
+                    style={project.coverScale && !project.coverCompanion ? { transform: `scale(${project.coverScale})` } : undefined}
                     sizes="(min-width: 1024px) 560px, 100vw"
                     loading="eager"
                     fetchPriority="high"
