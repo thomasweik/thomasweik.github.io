@@ -147,6 +147,13 @@ export interface ProjectItem {
   links?: Array<{ label: string; href: string; variant?: 'primary' | 'secondary' }>
   status?: string
   statusTone?: 'complete'
+  roadmap?: {
+    nav: string
+    eyebrow: string
+    title: string
+    intro: string
+    items: Array<{ title: string; description: string }>
+  }
   walkthrough?: Record<string, { title: string; text: string }>
   engineeringCaseStudy?: {
     sponsor: string
@@ -1502,30 +1509,57 @@ export const projects: ProjectItem[] = [
   {
     slug: 'robotic-arm-vision-pick',
     walkthrough: {
-      'intro': { title: 'Start here', text: 'A two-person project: a 3D-printed arm that uses a wrist camera to find AprilTags and pick up objects. Drag the model above to see the joints.' },
-      'work': { title: 'Vision to motion', text: 'I co-designed the arm in Onshape, printed every part, and connected the Raspberry Pi vision code to a Duet3D motion controller. The full pick-and-place sequence is still in progress.' },
-      'gallery': { title: 'In the gallery', text: 'The CAD model, the build in progress, and the control electronics.' }
+      'intro': { title: 'Start here', text: 'A two-person project: a 3D-printed arm that uses a wrist camera to find AprilTags and pick up objects. Version 1 is complete, and we are now designing Version 2. Drag the model above to see the joints.' },
+      'work': { title: 'Vision to motion', text: 'I co-designed the arm in Onshape, printed every part, and connected the Raspberry Pi vision code to a Duet3D controller that drives the joint stepper motors.' },
+      'roadmap': { title: 'Why there is a Version 2', text: 'Version 1 taught us that the arm was too heavy for its motors. The joints ran close to the steppers’ holding torque, so the arm’s own weight pulled them slightly off position and made it imprecise. Version 2 puts a 3D-printed cycloidal gearbox at each joint to multiply motor torque, drives the motors from boards we are designing ourselves, and adds a softer gripper with force sensing.' },
+      'gallery': { title: 'In the gallery', text: 'The Version 1 CAD model, the arm during assembly, and its control electronics.' }
     },
     title: 'Robotic Arm Vision Pick-and-Place',
     role: 'Co-Designer & Systems Integrator',
     organization: 'Personal Project',
     dates: 'Mar 2026 - Present',
-    cardDates: 'In Progress',
-    status: 'In Progress',
+    cardDates: '2026 - Present',
+    status: 'Version 1 Complete · Version 2 In Design',
+    statusTone: 'complete',
     description:
-      'Designed and built a 3D-printed robotic arm with vision guidance for object pickup and placement.',
+      'Designed and built a 3D-printed robotic arm with AprilTag vision guidance for pick-and-place. Version 1 is complete; Version 2 adds 3D-printed cycloidal gearboxes, custom motor-driver PCBs, and a force-sensing gripper.',
     overview:
-      'In a two-person team, I co-designed the arm in Onshape, animated the assembly motion, and integrated the vision and control stack for AprilTag-guided pickup.',
+      'In a two-person team, I co-designed the arm in Onshape, animated the assembly motion, and integrated the vision and control stack for AprilTag-guided pickup. Version 1 is complete, but the arm turned out to be too heavy for its joint motors: operating near their holding torque, the steppers deflected under load and the arm lost precision. Version 2 adds direct-driven, 3D-printed cycloidal gearboxes to multiply joint torque, custom motor-driver PCBs, and a gripper printed in flexible filament with force sensors for a more secure grip. Because of other ongoing projects, a completion date for Version 2 is not yet set.',
     bullets: [
       'Modeled the arm in Onshape, animated joint motion in the assembly, and 3D-printed all components for final assembly.',
       'Integrated a wrist-mounted camera and AprilTag recognition on a Raspberry Pi to detect targets.',
       'Wired the robot and developed software to coordinate the Raspberry Pi vision pipeline with a Duet3D motion controller.'
     ],
     fullDetails: [
-      'Validated joint ranges and motion sequencing through Onshape assembly animations before printing.'
+      'Validated joint ranges and motion sequencing through Onshape assembly animations before printing.',
+      'Testing Version 1 showed the arm’s weight loaded the joint steppers close to their holding torque, letting the joints deflect off their commanded positions.',
     ],
+    roadmap: {
+      nav: 'Version 2',
+      eyebrow: 'Next version',
+      title: 'Version 2: more torque and a better grip',
+      intro: 'Version 1 is complete, but its joint motors were working near their holding torque, so the arm’s weight could deflect the joints and cost precision. Version 2 is in design to give the joints far more torque margin and to grip objects more effectively. A completion date is not yet set because of other ongoing projects.',
+      items: [
+        {
+          title: 'Cycloidal gearboxes',
+          description: 'Direct-driven, 3D-printed cycloidal gearboxes add a high-ratio, low-backlash reduction at each joint, multiplying motor torque so the arm’s weight no longer pushes the motors near their limit.'
+        },
+        {
+          title: 'Custom motor-driver PCBs',
+          description: 'Custom-designed motor-driver boards to run the joint motors.'
+        },
+        {
+          title: 'Compliant gripper',
+          description: 'A gripper printed in flexible filament so the fingers can conform to the object being picked up.'
+        },
+        {
+          title: 'Force sensing',
+          description: 'Force sensors in the gripper so the arm can grab objects more effectively.'
+        }
+      ]
+    },
     categories: ['Mechatronics', 'Computer Vision', 'Mechanical Design', 'Software'],
-    tags: ['Onshape', '3D Printing', 'Raspberry Pi', 'AprilTag', 'Duet3D', 'Motion Control'],
+    tags: ['Onshape', '3D Printing', 'Raspberry Pi', 'AprilTag', 'Duet3D', 'Motion Control', 'Cycloidal Gearboxes', 'PCB Design'],
     visual: 'from-forest-surface via-forest-raised to-forest-base',
     modelPath: 'models/robotic-arm-vision-pick.glb',
     coverImage: robotArmCADPhoto,
@@ -1535,19 +1569,19 @@ export const projects: ProjectItem[] = [
       {
         src: robotArmCADPhoto,
         alt: 'Robot arm CAD model',
-        caption: 'CAD model of the robotic arm',
+        caption: 'Version 1 CAD model of the robotic arm',
         layout: 'landscape'
       },
       {
         src: robotArmBuildPhoto,
         alt: 'Robot arm assembled build',
-        caption: 'In progress assembly',
+        caption: 'Version 1 during assembly',
         layout: 'landscape'
       },
       {
         src: robotArmControlPhoto,
         alt: 'Duet board with Raspberry Pi for the robot arm',
-        caption: 'Raspberry Pi connected to Duet board In housing',
+        caption: 'Raspberry Pi connected to the Duet board in its housing',
         layout: 'landscape'
       }
     ]

@@ -528,6 +528,22 @@ function StandardProjectSections({ project }: { project: ProjectItem }) {
   )
 }
 
+function RoadmapSection({ roadmap }: { roadmap: NonNullable<ProjectItem['roadmap']> }) {
+  return (
+    <Section id="roadmap" nav={roadmap.nav} eyebrow={roadmap.eyebrow} title={roadmap.title} intro={roadmap.intro}>
+      <ol className="grid gap-3 sm:grid-cols-2">
+        {roadmap.items.map((item, index) => (
+          <li key={item.title} className={`border-t-2 border-t-ochre-500 p-5 ${panel}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ochre-700">Planned · {String(index + 1).padStart(2, '0')}</p>
+            <h3 className="mt-1.5 text-lg font-bold text-ink">{item.title}</h3>
+            <p className="mt-1.5 text-base leading-relaxed text-body">{item.description}</p>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  )
+}
+
 function TechnicalCaseStudySections({ caseStudy }: { caseStudy: TechnicalCaseStudy }) {
   return (
     <>
@@ -754,6 +770,7 @@ export function ProjectDetailPage() {
             {!project.story && !project.engineeringCaseStudy && !project.technicalCaseStudy ? (
               <StandardProjectSections project={project} />
             ) : null}
+            {project.roadmap ? <RoadmapSection roadmap={project.roadmap} /> : null}
 
             {project.media?.length ? (
               <Section id="gallery" nav="Gallery" eyebrow="Gallery" title="Project gallery">
