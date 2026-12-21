@@ -214,6 +214,7 @@ export interface Credential {
   issued: string
   expires?: string
   credentialId?: string
+  url?: string
 }
 
 export interface Award {
@@ -1889,6 +1890,18 @@ export const coursework: string[] = [
 ]
 
 export const certifications: Credential[] = [
+  {
+    title: 'PTC Creo Qualified Role: Design Engineer I',
+    issuer: 'PTC',
+    issued: 'Dec 2026',
+    url: 'https://www.credly.com/badges/11489245-8a72-4ea2-90ac-b6640ab47bd9/public_url'
+  },
+  {
+    title: 'PTC Certified: Creo Product Proficiency',
+    issuer: 'PTC',
+    issued: 'Dec 2026',
+    url: 'https://www.credly.com/badges/05f6ceb9-99f6-4b2c-ba60-a5c9d6d509a1/public_url'
+  },
   {
     title: 'NAR Level 1 High-Power Rocketry Certification',
     issuer: 'National Association of Rocketry',
